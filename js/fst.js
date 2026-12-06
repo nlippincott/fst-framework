@@ -1018,6 +1018,49 @@ const fst = {
 	),
 	
 	/***********************************************************************
+	## fst.notify (String html, Object options) {#fst-notify}
+
+	Displays a notification message, with fade-out
+
+	- ***html***: Content to be displayed in notification area
+	- ***options***: Notification options:
+		- *delay*: Time to wait (milliseconds) before fade-out begins (default 2000)
+		- *duration*: Time (milliseconds) over which fade-out occurs (default 3000)
+	
+	Displays a notification on the screen which disappears after some period of
+	time (default 3 seconds). There are no controls associated with the notification.
+	The message disappears after the indicated duration or upon any click, whichever
+	comes first.
+	***********************************************************************/
+	_notify: null,
+	notify: (msg, options) => {
+
+		// Set up notification options
+		const opts = {
+			class: '',
+			delay: 2000,
+			duration: 3000,
+			...(options ?? { })
+		};
+
+		// Reset any active animation if triggered again before finishing
+		fst._notify.getAnimations().forEach(anim => anim.cancel());
+
+		// Set up notification content
+		fst._notify.innerHTML = msg;
+
+		// Show the notification element
+		fst._notify.style.display = 'block';
+		fst._notify.style.opacity = '1';
+
+		// Fade out element, then hide it
+		const animation = fst._notify.animate(
+			[ { opacity: 1 }, { opacity: 0 } ],
+			{ delay: opts.delay, duration: opts.duration, easing: 'ease-out', fill: 'forwards' });
+		animation.onfinish = () => { fst._notify.style.display = 'none'; };
+	},
+	
+	/***********************************************************************
 	## fst.progress (int percentage) {#fst-progress}
 
 	Show/update progress overlay
@@ -1357,6 +1400,11 @@ window.addEventListener('load', () => {
 	fst._dialog.append(fst._dialog_controls);
 
 	document.body.appendChild(fst._dialog);
+
+	// Create notify element
+	fst._notify = document.createElement('div');
+	fst._notify.dataset.fst = 'notify';
+	document.body.appendChild(fst._notify);
 
 	fst._dialog.addEventListener('close', () => {
 		if (fst._dialog_callback !== null)
