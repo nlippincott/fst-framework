@@ -93,7 +93,7 @@ class Framework {
 	 * @param int $idx Zero-based index
 	 * @return string Controller argument value
 	 */
-	public static function arg ($idx) {
+	public static function arg (int $idx) {
 		return isset(self::$_argv[$idx]) ? self::$_argv[$idx] : '';
 	}
 
@@ -144,7 +144,7 @@ class Framework {
 	 * @param mixed $value Set value for option (optional)
 	 * @return mixed Option value
 	 */
-	public static function config ($opt, $value=null) {
+	public static function config (string $opt, mixed $value=null) {
 		if (isset($value))
 			self::$_cfg[$opt] = $value;
 		return isset(self::$_cfg[$opt]) ? self::$_cfg[$opt] : null;
@@ -162,7 +162,7 @@ class Framework {
 	 * 
 	 * @param string $fname File name
 	 */
-	public static function content ($fname) {
+	public static function content (string $fname) {
 		extract(get_object_vars(self::ctrl()));
 		require $fname;
 	}
@@ -203,7 +203,7 @@ class Framework {
 	 * @param string $var Environment variable name (optional)
 	 * @return string|string[] Environment variable value
 	 */
-	public static function env ($var=null) {
+	public static function env (?string $var=null) {
 		return $var ? (isset(self::$_env[$var]) ? self::$_env[$var] : null) : self::$_env;
 	}
 
@@ -256,7 +256,7 @@ class Framework {
 	 * 
 	 * @param string $fname File name
 	 */
-	public static function send_static ($fname) {
+	public static function send_static (string $fname) {
 
 		if (!file_exists($fname))
 			throw new UsageException("File not found: $fname");
@@ -317,7 +317,7 @@ class Framework {
 	 * @param string $uri Relative URI
 	 * @return string Absolute URI
 	 */
-	public static function uri ($uri=null) {
+	public static function uri (?string $uri=null) {
 		if (!$uri)
 			return self::config('root');
 		return preg_match('"^(\w+:|/|\?|#)"', $uri) ? $uri : self::config('root') . $uri;
@@ -352,7 +352,7 @@ class Framework {
 	 *
 	 * @param array $cfg Configuration settings
 	 */
-	public static function init ($cfg = []) {
+	public static function init (array $cfg = []) {
 
 		// Ensure PHP version 8.0 or higher
 		if (!version_compare(PHP_VERSION, self::VERSION_PHP_MIN, '>='))
@@ -439,7 +439,7 @@ class Framework {
 	 * @param array $attr Attribute name/value pairs
 	 * @return string HTML-formatted attribute string
 	 */
-	public static function attr ($attr) {
+	public static function attr (array $attr) {
 		$str = '';
 		foreach ($attr as $k=>$v)
 			$str .= ' ' . $k . '="' . htmlspecialchars($v) . '"';
@@ -725,7 +725,7 @@ class Framework {
 	}
 
 	/** @ignore */
-	protected function data ($p, string $data) {
+	protected function data (XMLParser $p, string $data) {
 		$tag = end($this->stack);
 		switch ($tag) {
 			case 'h1':
@@ -1057,7 +1057,7 @@ class Framework {
 	}
 
 	/** @ignore */
-	protected function element_end ($p, string $tag) {
+	protected function element_end (XMLParser $p, string $tag) {
 		switch ($tag) {
 
 		case 'html':

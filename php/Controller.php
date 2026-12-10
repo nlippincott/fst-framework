@@ -26,7 +26,7 @@ abstract class Controller {
 	 * derived from this class should set this variable as appropriate if
 	 * a template other than "default" should be used.
 	 */
-	public $template = "default";
+	public string $template = "default";
 
 	/**
 	 * Page title.
@@ -35,13 +35,13 @@ abstract class Controller {
 	 * areas may use this in output. Controllers derived from this class
 	 * should set this variable as appropriate.
 	 */
-	public $title = "FST Framework Application";
+	public string $title = "FST Framework Application";
 
 	// Registered callables (via fst.js). This is used by the Controller class
 	// to map calls from JS function fst.call to a Controller function.
 	// Callables are resistered using the "callable" method.
 	/** @ignore */
-	private $_callables = [];
+	private array $_callables = [];
 
 	// Registered forms for use with the form processor.
 	// This is used by the Controller class for processing forms. Forms are
@@ -49,7 +49,7 @@ abstract class Controller {
 	// automatically-called methods for initializing, validating, and
 	// processing forms.
 	/** @ignore */
-	private $_forms = [];
+	private array $_forms = [];
 
 	/**
 	 * Perform controller initialization.
@@ -80,7 +80,7 @@ abstract class Controller {
 	 * @param int $idx Index of the controller argument
 	 * @return string Argument value, or null if no argument
 	 */
-	final protected function arg ($idx) { return Framework::arg($idx); }
+	final protected function arg (int $idx) { return Framework::arg($idx); }
 
 	/**
 	 * @brief Get controller argument string.
@@ -142,7 +142,7 @@ abstract class Controller {
 	 * @param string $class Form class
 	 * @return Form The Form object
 	 */
-	final protected function form ($name, $id=false, $class='FST\Form') {
+	final protected function form (string $name, ?string $id=null, string $class='FST\Form') {
 
 		if (!preg_match('/^[a-z]\w*$/i', $name))
 			throw new UsageException("Invalid form name: $name");
@@ -183,8 +183,11 @@ abstract class Controller {
 	 * As of FST version 6.2, all POST requests are assumed to be Ajax
 	 * requests. As such, this function simply checks REQUEST_TYPE.
 	 * 
+	 * @deprecated This function is outdated and will be removed in version 7.0.
+	 * @deprecated 6.2
 	 * @return bool Is running as Ajax flag
 	 */
+	#[\Deprecated(reason: "This function is outdated and will be removed in version 7.0.")]
 	final protected function is_ajax () { return $_SERVER['REQUEST_METHOD'] == 'POST'; }
 
 	/**
@@ -199,10 +202,13 @@ abstract class Controller {
 	/**
 	 * Test if running on the SSL port.
 	 * 
+	 * @deprecated This function is outdated and will be removed in version 7.0.
+	 * @deprecated 6.2
 	 * @return bool Is running on port 443 (standard SSL port) flag
 	 * 
 	 * @deprecated
 	 */
+	#[\Deprecated(reason: "This function is outdated and will be removed in version 7.0.")]
 	final protected function is_ssl ()
 		{ return $_SERVER['SERVER_PORT'] == 443; }
 
@@ -230,7 +236,7 @@ abstract class Controller {
 	 * 
 	 * @param string $uri Controller argument string or URI
 	 */
-	protected function redirect ($uri='')
+	protected function redirect (string $uri='')
 	{
 		if (!$this->is_ajax())
 			header('Location: ' . Framework::uri($uri));
