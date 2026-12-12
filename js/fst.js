@@ -23,6 +23,29 @@ This is considered experimental in FST version 6.2.
 // If browser back button was used, flush cache
 (() => { window.onpageshow = evt => { if (evt.persisted) window.location.reload(); }; })();
 
+
+/***********************************************************************
+# FSTError
+
+Framework error class for asynchronous operations.
+***********************************************************************/
+class FSTError extends Error {
+
+	constructor(message, options = {}) {
+
+		super(message);
+
+		this.name = 'FSTError';
+		this.type = options.type ?? 'unknown';
+		this.status = options.status ?? null;
+		this.response = options.response ?? null;
+
+		// Preserve the original error, if supplied
+		if (options.cause)
+			this.cause = options.cause;
+	}
+}
+
 const fst = {
 
 	/***********************************************************************
