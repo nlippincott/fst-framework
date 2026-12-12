@@ -1010,10 +1010,139 @@ const fst = {
 				});
 
 				// Get the form data and send the request
-				const data = new FormData(frm);
-				xhr.open('POST', frm.action);
-				xhr.send(data);
-			}
+				// const data = new FormData(frm);
+				// xhr.open('POST', frm.action);
+				// xhr.send(data);
+
+				// Prepare form data, resizing images as necessary
+				fst.form._prepareFormData(frm, 1200)
+					.then(data => {
+						xhr.open('POST', frm.action);
+						xhr.send(data);
+					})
+					.catch(err => {
+						console.error('Could not prepare form data:', err);
+
+						if (opts.progress)
+							fst.progress.off();
+
+						opts.postprocess.call(frm);
+					});
+			},
+
+			/***********************************************************************
+			## fst.form._prepareFormData (HTMLFormElement form, Number maxDimension)
+
+			Creates FormData from a form, resizing eligible image uploads
+			before adding them to the resulting FormData object.
+			***********************************************************************/
+			_prepareFormData: async (frm, maxDimension = 1200) => {
+
+				// Get the original form data
+				const original = new FormData(frm);
+
+				// Get all entries
+				const entries = [...original.entries()];
+
+				// Cache resized files in case the same File occurs more than once
+				const resized = new Map();
+
+				// Process all entries
+				const processed = await Promise.all(
+					entries.map(async ([name, value]) => {
+
+						// Ignore ordinary form fields and empty file inputs
+						if (!(value instanceof File) || value.size === 0)
+							return [name, value];
+
+						// Resize each unique file only once
+						if (!resized.has(value))
+							resized.set(value, fst.form._resizeImage(value, maxDimension));
+
+						return [name, await resized.get(value)];
+					})
+				);
+
+				// Rebuild FormData, preserving entry order and filenames
+				const data = new FormData();
+
+				processed.forEach(([name, value]) => {
+					if (value instanceof File)
+						data.append(name, value, value.name);
+					else
+						data.append(name, value);
+				});
+
+				return data;
+			},
+
+			/***********************************************************************
+			## fst.form._resizeImage (File file, Number maxDimension)
+
+			Resize an image if either dimension exceeds maxDimension.
+			Returns a new File object, or the original file if resizing
+			is unnecessary or cannot be performed.
+			***********************************************************************/
+			_resizeImage: async (file, maxDimension = 1280) => {
+
+				// Only process supported raster image formats
+				const supported = ['image/jpeg', 'image/png', 'image/webp'];
+
+				if (!supported.includes(file.type.toLowerCase()))
+					return file;
+
+				// Decode image
+				let bitmap;
+
+				try {
+					bitmap = await createImageBitmap(file);
+
+					// Determine whether resizing is necessary
+					const scale = Math.min(1, maxDimension / bitmap.width, maxDimension / bitmap.height);
+
+					if (scale === 1)
+						return file;
+
+					// Calculate new dimensions, preserving aspect ratio
+					const width = Math.round(bitmap.width * scale);
+					const height = Math.round(bitmap.height * scale);
+
+					// Create an off-screen canvas
+					const canvas = document.createElement('canvas');
+					canvas.width = width;
+					canvas.height = height;
+
+					const ctx = canvas.getContext('2d');
+
+					// Draw resized image
+					ctx.drawImage(bitmap, 0, 0, width, height);
+
+					// Convert canvas to Blob
+					const blob = await new Promise((resolve, reject) => {
+						canvas.toBlob(
+							result => result ? resolve(result) : reject(
+								new Error('Canvas image conversion failed')
+							),
+							file.type,
+							0.85
+						);
+					});
+
+					// Ensure browser produced the requested format
+					if (blob.type !== file.type)
+						return file;
+
+					// Return resized image as a File
+					return new File([blob], file.name, { type: blob.type, lastModified: file.lastModified });
+				}
+				catch (err) {
+					console.warn(`Image resizing failed for ${file.name}:`, err);
+					return file;
+				}
+				finally {
+					bitmap?.close();
+				}
+			},
 		}
 	),
 	
