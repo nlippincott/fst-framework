@@ -272,38 +272,30 @@ abstract class Controller {
 	// Invoke the Call handler specified by the callable name (final).
 	// This is called by the framework when the controller is instantiated
 	// via a fetch initiated by fst.call in the fst.js library. This invokes
-	// the Controller method given by the callable name ($this->action). The
-	// handler is a method with the name "call_NAME", where NAME is the
-	// callable name. The data object passed via fst.call is passed to the
-	// function as an associative array.
+	// the Controller method given by the callable name ($this->action).
+	// The data object passed via fst.call is passed to the
+	// callable method as an associative array.
 	final public function _invoke_call_handler (array $data) {
 		$name = $this->action(); // Get client-side callable name
 		if ($name == '_content') {
-			// For backward compatibility - revisit when old libraries go away
-			// TODO: Needs to be re-worked for FST 7
-			header('Content-type: application/json');
-			print json_encode($this->ajax__content($data));
+			// Backward compatibile content request
+			// TODO: Re-work this for FST 7
+			$ret = $this->ajax__content($data);
 		}
 		else if (array_key_exists($name, $this->_callables)) {
 			// Call handler, save return value
 			$ret = $this->{$this->_callables[$name]}($data);
-			// If the return value is an array or an object, convert to JSON and print
-			// to pass back to the client. Otherwise, just print thus passing back
-			// plain text.
-			if (is_array($ret) || is_object($ret)) {
-				header('Content-type: application/json');
-				print json_encode($ret);
-			}
-			else {
-				header('Content-type: text/plain');
-				print $ret;
-			}
 		}
 		// If no handler, send back a no-content response
 		else {
 			http_response_code(204);
-			header('Content-length: 0');
+			return;
 		}
+		// Encode return value as JSON
+		$json = json_encode($ret, JSON_THROW_ON_ERROR);
+		// Send JSON response
+		header('Content-type: application/json; charset=utf-8');
+		print $json;
 	}
 
 	// Invoke the content preprocessor (final).

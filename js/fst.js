@@ -55,10 +55,8 @@ const fst = {
 
 	- ***name***: Controller method name
 	- ***options***: Call options:
-		- *callback*: Callback function following the Call. Receives the server response as its argument.
 		- *confirm*: Optional confirmation message. Call proceeds only if user responds in the affirmative.
 		- *data*: Data to be passed to the Controller method.
-		- *postprocess*: Function to be called after the callback function or user action to cancel upon confirmation. No arguments are passed.
 		- *preprocess*: Function to be called prior to confirmation message and Call. Options are passed as the argument. Function may set up and/or options.
 	***********************************************************************/
 	call: Object.assign(
@@ -67,104 +65,81 @@ const fst = {
 			// Type checks
 			if (!(typeof name == 'string' || name instanceof String))
 				throw new TypeError("fst.call(): 'name' must be a string");
-			if (options && !(typeof options == 'object'))
+			if (options && typeof options != 'object')
 				throw new TypeError("fst.call(): 'options' must be an object");
 
 			// Set up options
 			const opts = {
-				callback: resp => { },
-				confirm: null,
-				data: { },
-				postprocess: () => { },
-				preprocess: opts => { },
+				data: {},
+				preprocess: async options => {},
 				...fst.call._options['_default'],
-				...(fst.call._options[name] ?? { }),
-				...(options ?? { })
+				...(fst.call._options[name] ?? {}),
+				...(options ?? {})
 			};
 
-			// Type checks on options
-			try { fst.call.options._validate(opts); }
-			catch (err) { throw new TypeError(`fst.call(): ${err.message}`); }
+			// Validate options
+			if (typeof opts.preprocess != 'function')
+				throw new TypeError("fst.call(): 'preprocess' must be a function");
 
-			// Call preprocess funciton passing options, which may be modified
-			if (opts.preprocess.call(this, opts) === false)
-				return false;
+			// Result from Controller (undefined until successful)
+			let result;
 
-			// Type checks on options again, after preprocess
-			try { fst.call.options._validate(opts); }
-			catch (err) { throw new TypeError(`fst.call(): ${err.message}`); }
+			// Run preprocess function
+			const proceed = await opts.preprocess.call(this, opts);
 
-			// Handle confirmation if confirm option present
-			if (opts.confirm) {
-				fst.dialog.confirm(opts.confirm, confirmed => {
-					if (confirmed)
-						fst.call.call(this, name, {
-							callback: opts.callback,
-							confirm: null,
-							data: opts.data,
-							postprocess: opts.postprocess,
-							preprocess: opts => { }
-						});
-					else
-						opts.postprocess.call(this);
-				});
-				return;
-			}
+			// Abort if preprocess returns false
+			if (proceed === false)
+				throw new FSTError('Call cancelled by preprocess', { type: 'abort' });
 
+			// Send request
 			try {
-				// Send to server
 				const response = await fetch(`?${name}`, {
 					method: 'POST',
 					headers: { 'Content-type': 'application/json' },
 					body: JSON.stringify(opts.data)
 				});
 
-				// Error check
+				// Retrieve response body
+				const text = await response.text();
+
+				// Check HTTP status
 				if (!response.ok)
-					throw new Error(`Call request failed, server status: ${response.status}`);
+					throw new FSTError('Server returned an HTTP error', {
+						type: 'http',
+						status: response.status,
+						response: text
+					});
 
-				if (response.status == 204) {
-					// No response, send null to callback function
-					opts.callback.call(this, null);
-				}
+				// Handle no-content response
+				if (response.status === 204)
+					result = null;
+
+				// Parse JSON
 				else {
-					// Copy of response stream (for error checking)
-					const response_clone = response.clone();
-
-					// Parse the response and call the callback function
-					const ct = response.headers.get('content-type');
-					if (ct && ct.includes('application/json')) {
-						// Response is JSON, send object to callback function
-						try {
-							const data = await response.json();
-							opts.callback.call(this, data);
-						}
-						catch (jsonError) {
-							// Failed to parse JSON response, log the response to the console
-							const text = await response_clone.text();
-							console.warn("Server did not return JSON. Raw output logged below:");
-							console.log(text);
-						}
+					try {
+						result = JSON.parse(text);
 					}
-					else {
-						const text = await response.text();
-						if (ct && ct.includes('text/plain'))
-							// Response is plain text, sent text to callback function
-							opts.callback.call(this, text);
-						else {
-							// In event of server-side error, content type is 'text/html'
-							console.warn("Server returned unexpected response. Raw output logged below:");
-							console.error(text);
-						}
+					catch (err) {
+						throw new FSTError('Server returned invalid JSON', {
+							type: 'parse',
+							status: response.status,
+							response: text,
+							cause: err
+						});
 					}
 				}
 			}
 			catch (err) {
-				console.error('Failed to communication with server:', err);
+				if (err instanceof FSTError)
+					throw err;
+
+				throw new FSTError('Network request failed', {
+					type: err.name === 'AbortError' ? 'abort' : 'network',
+					cause: err
+				});
 			}
 
-			// Call the postprocess function
-			opts.postprocess.call(this);
+			return result;
 		}, {
 			/***********************************************************************
 			## fst.call.options (String name, Object opts) {#fst-call-callback}
@@ -232,8 +207,6 @@ const fst = {
 							throw new TypeError("'confirm' option must be a string");
 						if (options.preprocess && !(typeof options.preprocess == 'function'))
 							throw new TypeError("'preprocess' option must be a function");
-						if (options.postprocess && !(typeof options.postprocess == 'function'))
-							throw new TypeError("'postprocess' option must be a function");
 					}
 				}
 			)
