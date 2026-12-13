@@ -49,169 +49,74 @@ class FSTError extends Error {
 const fst = {
 
 	/***********************************************************************
-	## fst.call (String name, Object opts) {#fst-call}
+	## fst.call (String name, Object data = { }) {#fst-call}
 
-	Initiates a call to an FST Controller method
+	Calls an FST Controller method
 
 	- ***name***: Controller method name
-	- ***options***: Call options:
-		- *confirm*: Optional confirmation message. Call proceeds only if user responds in the affirmative.
-		- *data*: Data to be passed to the Controller method.
-		- *preprocess*: Function to be called prior to confirmation message and Call. Options are passed as the argument. Function may set up and/or options.
+	- ***data***: Data object passed as controller method argument
 	***********************************************************************/
-	call: Object.assign(
-		async function (name, options) {
+	call: async function (name, data = { }) {
 
-			// Type checks
-			if (!(typeof name == 'string' || name instanceof String))
-				throw new TypeError("fst.call(): 'name' must be a string");
-			if (options && typeof options != 'object')
-				throw new TypeError("fst.call(): 'options' must be an object");
+		// Type checks
+		if (!(typeof name == 'string' || name instanceof String) || name === '')
+			throw new TypeError("fst.call(): 'name' must be a string");
+		if (typeof data != 'object')
+			throw new TypeError("fst.call(): 'data' must be an object");
 
-			// Set up options
-			const opts = {
-				data: {},
-				preprocess: async options => {},
-				...fst.call._options['_default'],
-				...(fst.call._options[name] ?? {}),
-				...(options ?? {})
-			};
+		// Result from Controller (undefined until successful)
+		let result;
 
-			// Validate options
-			if (typeof opts.preprocess != 'function')
-				throw new TypeError("fst.call(): 'preprocess' must be a function");
+		// Send request
+		try {
+			const response = await fetch(`?${name}`, {
+				method: 'POST',
+				headers: { 'Content-type': 'application/json' },
+				body: JSON.stringify(data)
+			});
 
-			// Result from Controller (undefined until successful)
-			let result;
+			// Retrieve response body
+			const text = await response.text();
 
-			// Run preprocess function
-			const proceed = await opts.preprocess.call(this, opts);
-
-			// Abort if preprocess returns false
-			if (proceed === false)
-				throw new FSTError('Call cancelled by preprocess', { type: 'abort' });
-
-			// Send request
-			try {
-				const response = await fetch(`?${name}`, {
-					method: 'POST',
-					headers: { 'Content-type': 'application/json' },
-					body: JSON.stringify(opts.data)
+			// Check HTTP status
+			if (!response.ok)
+				throw new FSTError('Server returned an HTTP error', {
+					type: 'http',
+					status: response.status,
+					response: text
 				});
 
-				// Retrieve response body
-				const text = await response.text();
+			// Handle no-content response
+			if (response.status === 204)
+				result = null;
 
-				// Check HTTP status
-				if (!response.ok)
-					throw new FSTError('Server returned an HTTP error', {
-						type: 'http',
+			// Parse JSON
+			else {
+				try {
+					result = JSON.parse(text);
+				}
+				catch (err) {
+					throw new FSTError('Server returned invalid JSON', {
+						type: 'parse',
 						status: response.status,
-						response: text
+						response: text,
+						cause: err
 					});
-
-				// Handle no-content response
-				if (response.status === 204)
-					result = null;
-
-				// Parse JSON
-				else {
-					try {
-						result = JSON.parse(text);
-					}
-					catch (err) {
-						throw new FSTError('Server returned invalid JSON', {
-							type: 'parse',
-							status: response.status,
-							response: text,
-							cause: err
-						});
-					}
 				}
 			}
-			catch (err) {
-				if (err instanceof FSTError)
-					throw err;
-
-				throw new FSTError('Network request failed', {
-					type: err.name === 'AbortError' ? 'abort' : 'network',
-					cause: err
-				});
-			}
-
-			return result;
-		}, {
-			/***********************************************************************
-			## fst.call.options (String name, Object opts) {#fst-call-callback}
-
-			Register options for a Call handler.
-
-			- ***name***: Controller method name
-			- ***options***: Handler options (see fst-call)
-
-			Registers default options to be associated with the given named
-			Call handler. These options override the default options for
-			calls specifically for the named handler, and may be overridden
-			when calling fst.call.
-
-			If opts is passed as null, options for the named Call handler are deleted.
-			***********************************************************************/
-			_options: { _default: { } },
-			options: Object.assign(
-				(name, options) => {
-
-					// Type checks
-					if (!(typeof name == 'string' || name instanceof String))
-						throw new TypeError("fst.call.options(): 'name' must be a string");
-					if (name == '_default')
-						throw new TypeError("fst.call.options(): cannot set default options, use fst.call.options.default()");
-					if (!(options === null || typeof options == 'object'))
-						throw new TypeError("fst.call.options(): 'options' must be an object or must be specified as null");
-
-					try { fst.call.options._validate(options); }
-					catch (err) { throw new TypeError(`fst.call.options(): ${err.message}`); }
-
-					if (options === null)
-						delete fst.call._options[name];
-					else
-						fst.call._options[name] = options;
-				}, {
-					/***********************************************************************
-					## fst.call.options.default (Object options) {#fst-call-callback}
-
-					Register options for an Call handler.
-
-					- ***options***: Default Call handler options (see fst-call)
-
-					Registers default options to be associated with calls. Upon
-					initiating a call, any options specified by the named Call
-					method and/or by call to fst.call() will extend the default options.
-					***********************************************************************/
-					default: options => {
-
-						// Type checks
-						try { fst.call.options._validate(options); }
-						catch (err) { throw new TypeError(`fst.form.options.default(): ${err.message}`); }
-
-						if (options === null)
-							fst.call._options['_default'] = { };
-						else
-							fst.call._options['_default'] = options;
-					},
-
-					_validate: options => {
-						// Validate Call options object
-						if (options.callback && !(typeof options.callback == 'function'))
-							throw new TypeError("'callback' option must be a function");
-						if (options.confirm && !(typeof options.confirm == 'string' || options.confirm instanceof String))
-							throw new TypeError("'confirm' option must be a string");
-						if (options.preprocess && !(typeof options.preprocess == 'function'))
-							throw new TypeError("'preprocess' option must be a function");
-					}
-				}
-			)
 		}
-	),
+		catch (err) {
+			if (err instanceof FSTError)
+				throw err;
+
+			throw new FSTError('Network request failed', {
+				type: err.name === 'AbortError' ? 'abort' : 'network',
+				cause: err
+			});
+		}
+
+		return result;
+	},
 	
 	/***********************************************************************
 	## fst.content (String area) {#fst-content}
@@ -1261,10 +1166,9 @@ const fst = {
 
 	Associates the given function with the given trigger name. Once a trigger
 	is registered, following a link with href ?NAME cause the trigger function
-	to be called (by default, triggers initiate a Call). Passing null
-	as the function deletes the previously registered trigger.
+	to be called.
 	***********************************************************************/
-	_triggers: [],
+	_triggers: Object.create(null),
 	trigger: (name, fcn) => {
 
 		// Type checks
@@ -1273,10 +1177,7 @@ const fst = {
 		if (!(typeof fcn == 'function'))
 			throw new TypeError("fst.trigger(): 'fcn' must be a function");
 
-		if (fcn === null)
-			delete fst._triggers[name];
-		else
-			fst._triggers[name] = fcn;
+		fst._triggers[name] = fcn;
 	},
 	
 	/***********************************************************************
@@ -1376,7 +1277,7 @@ window.addEventListener('DOMContentLoaded', () => {
 		if (href) {
 			evt.preventDefault();
 
-			// If href begins with '?', process FST action
+			// If href begins with '?', check for and call trigger
 			if (href.substr(0, 1) == '?') {
 
 				// Determine the action
@@ -1384,19 +1285,11 @@ window.addEventListener('DOMContentLoaded', () => {
 
 				// If a defined trigger, call the trigger function
 				if (fst._triggers[action])
-					fst._triggers[action].call(evt.target);
+					fst._triggers[action].call(btn);
 
-				// Else initiate a Call
-				else {
-					// Gather any data, removing any FST-related attributes
-					const data = { ...evt.target.dataset };
-					const re = /^fst([A-Z]|$)/;
-					Object.keys(data).forEach(key => {
-						if (re.test(key))
-							delete data[key];
-					});
-					fst.call(href, { data: data });
-				}
+				// Else throw an error
+				else
+					throw new Error(`No trigger registered for action '${action}'`);
 			}
 
 			// Else assume a URI and redirect
@@ -1419,21 +1312,12 @@ window.addEventListener('DOMContentLoaded', () => {
 		const action = a.getAttribute('href').substr(1);
 
 		// If a defined trigger, call trigger function passing A element as context
-		if (fst._triggers[action]) {
+		if (fst._triggers[action])
 			fst._triggers[action].call(a);
-			return;
-		}
 
-		// Get dataset from target, removing FST-specific attributes
-		const data = { ...a.dataset };
-		const re = /^fst([A-Z]|$)/;
-		Object.keys(data).forEach(key => {
-			if (re.test(key))
-				delete data[key];
-		});
-
-		// Initiate Call
-		fst.call(action, { data: data });
+		// Else throw an error
+		else
+			throw new Error(`No trigger registered for action '${action}'`);
 	});
 });
 

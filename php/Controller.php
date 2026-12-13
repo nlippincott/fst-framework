@@ -286,11 +286,9 @@ abstract class Controller {
 			// Call handler, save return value
 			$ret = $this->{$this->_callables[$name]}($data);
 		}
-		// If no handler, send back a no-content response
-		else {
-			http_response_code(204);
-			return;
-		}
+		// If no handler, throw an error
+		else
+			throw new UsageException("Controller callable '$name' is not defined");
 		// Encode return value as JSON
 		$json = json_encode($ret, JSON_THROW_ON_ERROR);
 		// Send JSON response
