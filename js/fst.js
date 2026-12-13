@@ -1143,68 +1143,6 @@ const fst = {
 	),
 	
 	/***********************************************************************
-	## fst.notify (String html, Object options) {#fst-notify}
-
-	Displays a notification message, with fade-out
-
-	- ***html***: Content to be displayed in notification area
-	- ***options***: Notification options:
-		- *delay*: Time to wait (milliseconds) before fade-out begins (default 2000)
-		- *duration*: Time (milliseconds) over which fade-out occurs (default 3000)
-	
-	Displays a notification on the screen. The notification appears in the center
-	of the window, remains for the time indicated by *delay*, then fades out over
-	the time indicated by *duration*. If *duration* is specified as zero, disappears
-	immediately following *delay*. If *duration* is specified as null, message
-	remains on-screen until a click event occurs on the document. In all cases,
-	a click event on the document immediately causes the notification to disappear.
-	***********************************************************************/
-	_notify: null,
-	_notify_options: { },
-	notify: Object.assign(
-		(msg, options) => {
-
-			// Set up notification options
-			const opts = {
-				class: '',
-				delay: 2000,
-				duration: 3000,
-				...fst._notify_options,
-				...(options ?? { })
-			};
-
-			// Reset any active animation if triggered again before finishing
-			fst._notify.getAnimations().forEach(anim => anim.cancel());
-
-			// Set up notification content
-			fst._notify.innerHTML = msg;
-
-			// Show the notification element
-			fst._notify.style.display = 'block';
-			fst._notify.style.opacity = '1';
-
-			// Fade out element, then hide it
-			if (opts.duration != null) {
-				const animation = fst._notify.animate(
-					[ { opacity: 1 }, { opacity: 0 } ],
-					{ delay: opts.delay, duration: opts.duration, easing: 'ease-out', fill: 'forwards' });
-				animation.onfinish = () => { fst._notify.style.display = 'none'; };
-			}
-		}, {
-			/***********************************************************************
-			## fst.notify.options (Object options) {#fst-notify-options}
-
-			Sets default options for fst.notify
-
-			- ***options***: Notification options:
-				- *delay*: Time to wait (milliseconds) before fade-out begins (default 2000)
-				- *duration*: Time (milliseconds) over which fade-out occurs (default 3000)
-			***********************************************************************/
-			options: opts => { fst._notify_options = opts; }
-		}
-	),
-	
-	/***********************************************************************
 	## fst.progress (int percentage) {#fst-progress}
 
 	Show/update progress overlay
@@ -1467,9 +1405,6 @@ window.addEventListener('DOMContentLoaded', () => {
 		}
 	});
 
-	// Event listener to hide notification on click
-	document.addEventListener('click', () => { fst._notify.style.display = 'none'; });
-
 	// Event handler for action A links
 	document.addEventListener('click', evt => {
 
@@ -1547,11 +1482,6 @@ window.addEventListener('load', () => {
 	fst._dialog.append(fst._dialog_controls);
 
 	document.body.appendChild(fst._dialog);
-
-	// Create notify element
-	fst._notify = document.createElement('div');
-	fst._notify.dataset.fst = 'notify';
-	document.body.appendChild(fst._notify);
 
 	fst._dialog.addEventListener('close', () => {
 		if (fst._dialog_callback !== null)
