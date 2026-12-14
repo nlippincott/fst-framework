@@ -177,9 +177,7 @@ const fst = {
 	Opens a modal dialog
 
 	- ***html***: String, plain text or HTML, message to appear in dialog
-	- ***options***: Dialog options:
-	- ***callback***: Function, called upon dialog close
-	- ***buttons***: Array, Strings for dialog buttons
+	- ***buttons***: Array, Strings for dialog buttons (default or null for no buttons)
 	- ***options***: Object, options:
 		- *escape*: Boolean, allow Escape key to close, default true
 
@@ -191,36 +189,38 @@ const fst = {
 	no buttons will appear. If passed as null, the dialog can only be closed
 	programatically.
 
-	The *callback* function is called upon dialog close. Function receives
-	one String argument, the text of the button used to close the dialog. If
-	the dialog is closed using the Escape key, an empty string is passed.
+	This function resolves with Promise, with the result being the text of
+	the button used to close the dialog. If the dialog is closed using the
+	escape or is closed programatically, the result is an empty string.
 	***********************************************************************/
 	dialog: Object.assign(
-		(html, callback, buttons, options) => {
+		(html, buttons = null, options = { }) => {
 
 			// Type checks
 			if (!(typeof html == 'string' || html instanceof String))
 				throw new TypeError("fst.dialog(): 'html' must be a string");
-			if (!(typeof callback == 'function'))
-				throw new TypeError("fst.dialog(): 'callback' must be a function");
 			if (!(buttons === null || buttons instanceof Array))
 				throw new TypeError("fst.dialog(): 'buttons' must be an array of strings");
-			if (buttons)
+			if (buttons && buttons.length)
 				buttons.forEach(btn => {
 					if (!(typeof btn == 'string' || btn instanceof String))
 						throw new TypeError("fst.dialog(): 'buttons' must be an array of strings");
 				});
-			if (options && !(typeof options == 'object'))
+			if (options !== null && (typeof options != 'object' || Array.isArray(options)))
 				throw new TypeError("fst.dialog(): 'options' must be an object");
 
 			// Apply default options
 			const opts = { escape: true, ...(options ?? { }) }
 
+			// Ensure dialog is not already open
+			if (fst._dialog.open)
+				throw new FSTError('fst.dialog(): a dialog is already open');
+
 			// Populate the dialog content
 			fst._dialog_content.innerHTML = html;
 
 			// Add the buttons
-			if (buttons) {
+			if (buttons && buttons.length) {
 				const frm = document.createElement('form');
 				frm.method = 'dialog';
 				buttons.forEach(text => {
@@ -235,57 +235,39 @@ const fst = {
 			else
 				fst._dialog.classList.add('no-controls');
 
-			// Set up dialog close callback
-			fst._dialog_callback = callback;
+			// Set up dialog close Promise
+			const promise = new Promise(resolve => {
+				fst._dialog_resolve = resolve;
+			});
 
 			// Prevent escape key?
 			fst._dialog_escape = opts.escape;
 
 			// Show the dialog
 			fst._dialog.showModal();
+
+			return promise;
 		}, {
 			/***********************************************************************
-			## fst.dialog.alert (String html, Object options) {#fst-dialog-alert}
+			## fst.dialog.alert (String html, String button) {#fst-dialog-alert}
 
 			Opens a modal alert/informational dialog box
 
 			- ***html***: String, plain text or HTML, message to appear in dialog
-			- ***options***: Object, options:
-				- *button*: String, text to appear on close button, default "Close"
-				- *callback*: Function, called upon dialog close
-				- *escape*: Boolean, allow Escape key to close, default true
+			- ***button***: String, text to appear on the close button (default 'Close")
 
 			Opens a modal dialog box, populating content with the provided message.
 			Dialog box includes one button for closing the dialog.
-			
-			If *callback* is provided, it is called when the dialog box is closed.
-			The button text is passed as an argument, or an empty string if closed
-			using the Escape key.
 			***********************************************************************/
-			alert: (html, options) => {
+			alert: (html, button = 'Close') => {
 
 				// Type checks
 				if (!(typeof html == 'string' || html instanceof String))
 					throw new TypeError("fst.dialog.alert(): 'html' must be a string");
-				if (options && !(typeof options == 'object'))
-					throw new TypeError("fst.dialog.alert(): 'options' must be an object");
+				if (!(typeof button == 'string' || button instanceof String))
+					throw new TypeError("fst.dialog.alert(): 'button' must be a string");
 
-				// Apply  default options
-				const opts = {
-					button: "Close",
-					callback: () => { },
-					escape: true,
-					...(options ?? { })
-				}
-
-				// Type checks on options
-				if (!(typeof opts.button == 'string' || opts.button instanceof String))
-					throw new TypeError("fst.dialog.alert(): option 'button' must be a string");
-				if (!(typeof opts.callback == 'function'))
-					throw new TypeError("fst.dialog.alert(): option 'callback' must be a function");
-
-				// Present the alert using fst.dialog
-				fst.dialog(html, opts.callback, [ opts.button ], { escape: opts.escape });
+				return fst.dialog(html, [ button ]);
 			},
 
 			/***********************************************************************
@@ -300,92 +282,92 @@ const fst = {
 
 			Opens a modal confirmation dialog box
 
-			- ***message***: String (text or HTML), message to appear in dialog
-			- ***callback***: Function, called upon dialog confirmation
+			- ***html***: String (text or HTML), message to appear in dialog
+			- ***button_ok***: String, text to appear on confirmation button, default "OK"
+			- ***button_cancel***: String, text to appear on cancel button, default "Cancel"
 			- ***options***: Object, options:
-				- button: String, text to appear on confirmation button, default "OK"
-				- button_cancel: String, text to appear on cancel button, default "Cancel"
 				- escape: Boolean, allow Escape key to close, default true
 
-			Function *callback* is called when the dialog is closed. It is passed a
-			single Boolean argument, true if dialog is closed withthe confirmation
-			("OK") button, or false if closed with the cancel button or the Escape
-			key.
+			Returns a Promise that resolves to true if the dialog is closed
+			with the confirmation ("OK") button,
+			or false if closed with the cancel button or the Escape key.
+
+			Usage example 1:
+			```
+				fst.dialog.confirm('Delete this record?')
+					.then(confirmed => {
+						if (confirmed)
+							console.log('User confirmed');
+					});
+			```
+
+			Usage example 2:
+			```
+				if (await fst.dialog.confirm('Delete this record?')) {
+					// Proceed with deletion
+				}
+			```
 			***********************************************************************/
-			confirm: (html, callback, options) => {
+			confirm: (html, button_ok = 'OK', button_cancel = 'Cancel', options = { }) => {
 
 				// Type checks
 				if (!(typeof html == 'string' || html instanceof String))
 					throw new TypeError("fst.dialog.confirm(): 'html' must be a string");
-				if (!(typeof callback == 'function'))
-					throw new TypeError("fst.dialog.confirm(): 'callback' must be a function");
-				if (options && !(typeof options == 'object'))
+				if (!(typeof button_ok == 'string' || button_ok instanceof String))
+					throw new TypeError("fst.dialog.confirm(): 'button_ok' must be a string");
+				if (!(typeof button_cancel == 'string' || button_cancel instanceof String))
+					throw new TypeError("fst.dialog.confirm(): 'button_cancel' must be a string");
+				if (options !== null && (typeof options != 'object' || Array.isArray(options)))
 					throw new TypeError("fst.dialog.confirm(): 'options' must be an object");
 
 				// Apply default options
 				const opts = {
-					button: "OK",
-					button_cancel: "Cancel",
 					escape: true,
 					...(options ?? { })
 				};
 
-				// Type checks on options
-				if (!(typeof opts.button == 'string' || opts.button instanceof String))
-					throw new TypeError("fst.dialog.confirm(): option 'button' must be a string");
-				if (!(typeof opts.button_cancel == 'string' || opts.button_cancel instanceof String))
-					throw new TypeError("fst.dialog.confirm(): option 'button_cancel' must be a string");
-
-				// Present the confirmation using fst.dialog
-				fst.dialog(html, btn => { callback(btn == opts.button); }, [ opts.button, opts.button_cancel ], { escape: opts.escape });
+				return fst.dialog(html, [ button_ok, button_cancel ], opts)
+					.then(result => result === button_ok);
 			},
 
 			/***********************************************************************
-			## fst.dialog.content (String name, Object options) {#fst-dialog-content}
+			## fst.dialog.content (String name, Object data, Array buttons, Object options) {#fst-dialog-content}
 
 			Opens a modal informational dialog box with Controller-provided content
 
 			- ***name***: String, name of the content area
+			- ***data***: Object, data to accompany the content request
+			- ***buttons***: Array of Strings for buttons, default ['Close']
 			- ***options***: Object, options:
-				- *buttons*: Array of Strings for buttons, default ['Close']
-				- *callback*: Function, called upon dialog close
 				- *escape*: Boolean, allow Escape key to close, default true
 
 			Opens a modal dialog box, populating content with HTML provided by
 			the Controller.
-			
-			If *callback* is provided, it is called when the dialog box is closed.
-			The button text is passed as an argument, or an empty string if closed
-			using the Escape key.
 			***********************************************************************/
-			content: (name, options) => {
+			content: (name, data = { }, buttons = [ 'Close' ], options = { }) => {
 
 				// Type checks
 				if (!(typeof name == 'string' || name instanceof String))
 					throw new TypeError("fst.dialog.content(): 'name' must be a string");
-				if (options && !(typeof options == 'object'))
+				if (data === null || typeof data != 'object' || Array.isArray(data))
+					throw new TypeError("fst.dialog.content(): 'data' must be an object");
+				if (!(buttons === null || buttons instanceof Array))
+					throw new TypeError("fst.dialog.content(): 'buttons' must be an array of strings");
+				if (buttons && buttons.length)
+					buttons.forEach(btn => {
+						if (!(typeof btn == 'string' || btn instanceof String))
+							throw new TypeError("fst.dialog.content(): 'buttons' must be an array of strings");
+					});
+				if (options !== null && (typeof options != 'object' || Array.isArray(options)))
 					throw new TypeError("fst.dialog.content(): 'options' must be an object");
 
 				const opts = {
-					buttons: [ 'Close' ],
-					callback: resp => { },
-					data: { },
 					escape: true,
 					...(options ?? { })
 				};
 
-				// Type checks on options
-				if (!(opts.buttons instanceof Array))
-					throw new TypeError("fst.dialog.alert(): option 'buttons' must be an array");
-				if (!(typeof opts.callback == 'function'))
-					throw new TypeError("fst.dialog.alert(): option 'callback' must be a function");
-
-				fst.call('_content', {
-					data: {...opts.data, _content: name },
-					callback: resp => {
-						fst.dialog(resp, opts.callback, opts.buttons, opts);
-					}
-				});
+				return fst.call('_content', { ...data, _content: name })
+					.then(html => fst.dialog(html, buttons, opts));
 			},
 
 			/***********************************************************************
@@ -482,10 +464,10 @@ const fst = {
 		}
 	),
 	_dialog: null,
-	_dialog_callback: null,
 	_dialog_content: null,
 	_dialog_controls: null,
 	_dialog_escape: true,
+	_dialog_resolve: null,
 	
 	/***********************************************************************
 	## fst.form (String|Object form) {#fst-form}
@@ -1282,8 +1264,11 @@ window.addEventListener('load', () => {
 	document.body.appendChild(fst._dialog);
 
 	fst._dialog.addEventListener('close', () => {
-		if (fst._dialog_callback !== null)
-			fst._dialog_callback(fst._dialog.returnValue)
+		if (fst._dialog_resolve !== null) {
+			const resolve = fst._dialog_resolve;
+			fst._dialog_resolve = null;
+			resolve(fst._dialog.returnValue);
+		}
 	});
 
 	fst._dialog.addEventListener('cancel', event => {
