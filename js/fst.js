@@ -505,69 +505,91 @@ const fst = {
 
 			- ***name***: FST form name
 			- ***options***: Processing options
+				- *before_submit*: Function called before submission. Receives form data, which it may modify, and may cancel submission by returning false. May be asynchronous. Optional.
+				- *on_success*: Function called when the server reports successful submission. Receives the data returned by the server. Optional.
+				- *on_failure*: Function called when the server reports unsuccessful submission, typically due to validation errors. Receives an object containing key/value pairs of error messages indexed by field name. Optional.
+				- *on_cancel*: Function called when user cancels form submission. Receives no parameters.
+				- *image_max*: Maximum image dimensions. Accepts a number, an object specifying width and/or height, or false to disable automatic resizing. Default: 1280.
+				- *upload_max*: Optional maximum combined size of uploaded files, in bytes.
+				- *wait*: Display the wait indicator during submission and, if *progress* is true, during file upload preparation. Default: true.
+				- *progress*: Display actual upload progress using fst.progress(), default false;
 
-			Registers default options to be associated with the given named
-			FST form. These options override the default options for form
-			submits specifically for the named form, and may be overridden.
+			Functions specified for *before_submit*, *on_success*, and *on_failure* are called with the form element as their this context (when using regular functions rather than arrow functions).
 
-			If *options* is passed as null, options for the named form are deleted.
+			Default *before_submit* behavior calls fst.form.errors.clear() to clear existing error messages.
+
+			Default *on_success* behavior calls fst.redirect.back(), or closes the dialog if the form is contained within a dialog.
+
+			Default *on_failure* behavior calls fst.form.errors(), passing the error messages object returned by the server.
+
+			Default *on_cancel* behavior calls fst.redirect.back(), or closes the dialog if the form is contained within a dialog.
 			***********************************************************************/
-			_options: { _default: { } },
-			options: Object.assign(
-				(name, options) => {
+			_options: { },
+			options: (name, options) => {
 
-					// Type checks
-					if (!(typeof name == 'string' || name instanceof String))
-						throw new TypeError("fst.form.options(): 'name' must be a string");
-					if (!(options === null || typeof options == 'object'))
-						throw new TypeError("fst.form.options(): 'options' must be an object or must be specified as null");
+				// Type checks
+				if (typeof name != 'string' || name === '')
+					throw new TypeError("fst.form.options(): 'name' must be a non-empty string");
 
-					try { fst.form.options._validate(options); }
-					catch (err) { throw new TypeError(`fst.form.options(): ${err.message}`) }
+				if (options === null || typeof options != 'object' || Array.isArray(options))
+					throw new TypeError("fst.form.options(): 'options' must be an object");
 
-					if (options === null)
-						delete fst.form._options[name];
-					else
-						fst.form._options[name] = options;
-				}, {
-					/***********************************************************************
-					## fst.form.options.default (Object options) {#fst-form-options-default}
+				// Validate option names
+				const valid = [
+					'before_submit', 'on_success', 'on_failure', 'on_cancel',
+					'image_max', 'upload_max', 'wait', 'progress'
+				];
 
-					Register default form options.
+				Object.keys(options).forEach(key => {
+					if (!valid.includes(key))
+						throw new TypeError(`fst.form.options(): Invalid option '${key}'`);
+				});
 
-					- ***options***: Default form options (see fst-form-submit)
+				// Validate callback functions
+				[ 'before_submit', 'on_success', 'on_failure', 'on_cancel' ].forEach(key => {
+					if (options[key] !== undefined && typeof options[key] != 'function')
+						throw new TypeError(`fst.form.options(): '${key}' must be a function`);
+				});
 
-					Registers default options to be associated with forms. Upon
-					submitting a form, any options specified for the named form
-					action and/or by call to fst.form.submit() will extend the default
-					options.
-					***********************************************************************/
-					default: options => {
-						
-						try { fst.form.options._validate(options); }
-						catch (err) { throw new TypeError(`fst.form.options.default(): ${err.message}`) }
-						
-						if (options === null)
-							fst.form._options['_default'] = { };
-						else
-							fst.form._options['_default'] = options;
-					},
+				// Validate image_max
+				if (options.image_max !== undefined && options.image_max !== false) {
 
-					_validate: options => {
-						// Type checks on form options object
-						if (options.callback && !(typeof options.callback == 'function'))
-							throw new TypeError("'callback' option must be a function");
-						if (options.callback_fail && !(typeof options.callback_fail == 'function'))
-							throw new TypeError("'callback_fail' option must be a function");
-						if (options.confirm && !(typeof options.confirm == 'string' || options.confirm instanceof String))
-							throw new TypeError("'callback' option must be a function");
-						if (options.preprocess && !(typeof options.preprocess == 'function'))
-							throw new TypeError("'preprocess' option must be a function");
-						if (options.postprocess && !(typeof options.postprocess == 'function'))
-							throw new TypeError("'postprocess' option must be a function");
+					const valid_dimension = val => Number.isInteger(val) && val > 0;
+
+					if (typeof options.image_max == 'number') {
+						if (!valid_dimension(options.image_max))
+							throw new TypeError("fst.form.options(): 'image_max' must be a positive integer");
+					}
+					else if (options.image_max === null || typeof options.image_max != 'object' || Array.isArray(options.image_max)) {
+						throw new TypeError("fst.form.options(): 'image_max' must be a number, an object, or false");
+					}
+					else {
+						const dimensions = Object.keys(options.image_max);
+						if (!dimensions.length || dimensions.some(key => ![ 'width', 'height' ].includes(key)))
+							throw new TypeError("fst.form.options(): 'image_max' must specify width and/or height");
+						dimensions.forEach(key => {
+							if (!valid_dimension(options.image_max[key]))
+								throw new TypeError(`fst.form.options(): 'image_max.${key}' must be a positive integer`);
+						});
 					}
 				}
-			),
+
+				// Validate upload_max
+				if (options.upload_max !== undefined && (!Number.isInteger(options.upload_max) || options.upload_max <= 0))
+					throw new TypeError("fst.form.options(): 'upload_max' must be a positive integer");
+
+				// Validate Boolean options
+				[ 'wait', 'progress' ].forEach(key => {
+					if (options[key] !== undefined && typeof options[key] != 'boolean')
+						throw new TypeError(`fst.form.options(): '${key}' must be a Boolean`);
+				});
+
+				// Register options, preserving previously registered options
+				fst.form._options[name] = {
+					...(fst.form._options[name] || { }),
+					...options
+				};
+			},
 
 			/***********************************************************************
 			## fst.form.error (String|Element form, String name, String message) {#fst-form-error}
@@ -679,269 +701,179 @@ const fst = {
 			},
 
 			/***********************************************************************
-			## fst.form.submit (String name, Object options) {#fst-form-submit}
+			## fst.form.submit (String|object form) {#fst-form-submit}
 
-			Submits the FST form with the given name
+			Submits the FST form with the given name or element
 
 			- ***form***: FST form name or DOM element
-			- ***options***: Form options
-				- *callback*: Function called after successful server form processing. Receives the server response as its argument.
-				- *callback_fail*: Function called after failed server form processing. Receives the server response as its argument.
-				- *confirm*: Optional confirmation message. Form submission proceeds only if user responds in the affirmative.
-				- *preprocess*: Function to be called prior to form submission. Options are passed as the argument. Function may set up and/or modify options.
-				- *preprocess*: Function to be called after server form processing and callback (success or fail). Receives no arguments.
-				- *progress*: Show progress indicator. Default is true if form has a file input, false otherwise.
-
-			Submits the FST *form* element with the given name. Name is the name
-			as assigned when created by the FST controller.
 			***********************************************************************/
-			submit: (form, options) => {
+			submit: form => { fst.form(form).requestSubmit(); },
 
-				// Type checks
-				const frm = fst.form(form);
-				if (!frm)
-					throw new TypeError("fst.form.submit(): 'form' must be a valid FST form");
-				if (options && !(typeof options == 'object'))
-					throw new TypeError("fst.form.submit(): 'options' must be an object");
-
-				// Get FST form name
-				// const matches = frm.action.match(/\?_form=(\w+)/);
-				// const fname = matches[1];
-				const fname = fst.form.fname(frm);
-
-				// Set up form options
-				const opts = {
-					preprocess: opts => { },
-					callback: resp => { fst.redirect.back(); },
-					callback_fail: resp => { fst.form.errors(frm, resp.errors); },
-					confirm: null,
-					postprocess: () => { },
-					progress: frm.querySelector('input[type="file"]') !== null, // Form has a file input
-					...fst.form._options['_default'],
-					...(fst.form._options[fname] ?? { }),
-					...(options ?? { })
-				};
-
-				// Type checks on options
-				try { fst.form.options._validate(opts); }
-				catch (err) { throw new TypeError(`fst.form.submit(): ${err.message}`); }
-
-				// Call preprocessor function (if returns false, quit)
-				if (opts.preprocess.call(frm, opts) === false)
-					return;
-
-				// Type checks on options, again after preprocess
-				try { fst.form.options._validate(opts); }
-				catch (err) { throw new TypeError(`fst.form.submit(): ${err.message}`); }
-
-				// If confirm option, get confirmation response
-				if (opts.confirm) {
-					fst.dialog(opts.confirm, ret => {
-							// If confirmed, re-submit w/o preprocess or confirm
-							if (ret == 'OK')
-								fst.form.submit(form, {
-									callback: opts.callback,
-									callback_fail: opts.callback_fail,
-									confirm: null,
-									postprocess: opts.postprocess,
-									preprocess: () => { },
-									progress: opts.progress
-								});
-							// Not confirmed, call postprocess
-							// TODO: re-think postprocess after cancelling submit
-							else
-								opts.postprocess.call(frm);
-						}, [ 'OK', 'Cancel' ]);
-					return;
-				}
-
-				// Clear form errors
-				fst.form.errors.clear(frm);
-
-				// Create request object
-				const xhr = new XMLHttpRequest();
-
-				// If progress option, set up progress indicator
-				if (opts.progress) {
-
-					// Show progress overlay
-					fst.progress();
-
-					// Monitor upload progress
-					xhr.upload.addEventListener('progress', evt => {
-						if (evt.lengthComputable)
-							fst.progress(Math.round((evt.loaded / evt.total) * 100));
-					});
-				}
-
-				// Handle server response (when upload completes)
-				xhr.addEventListener('load', () => {
-					if (xhr.status >= 200 && xhr.status < 300) {
-						try {
-							// Get FST form submit response
-							const resp = JSON.parse(xhr.responseText);
-							// Call callback function if validation success, or callback_fail if errors
-							resp.valid ? opts.callback.call(frm, resp) : opts.callback_fail.call(frm, resp);
-						}
-						catch (err) {
-							// TODO: show alert box w/ error???
-							console.error('Could not parse JSON response:', err);
-							console.error(xhr.responseText);
-						}
-						finally {
-							// Hide progress (if requested) and call postprocess function, even if errors
-							if (opts.progress)
-								fst.progress.off();
-							opts.postprocess.call(frm);
-						}
-					}
-					else {
-						console.error('Server error status:', xhr.status);
-					}
-				});
-
-				// Handle network failures
-				xhr.addEventListener('error', () => {
-					// TODO: show alert box w/ error???
-					console.error('Network transaction failed.');
-				});
-
-				// Get the form data and send the request
-				// const data = new FormData(frm);
-				// xhr.open('POST', frm.action);
-				// xhr.send(data);
-
-				// Prepare form data, resizing images as necessary
-				fst.form._prepareFormData(frm, 1200)
-					.then(data => {
-						xhr.open('POST', frm.action);
-						xhr.send(data);
-					})
-					.catch(err => {
-						console.error('Could not prepare form data:', err);
-
-						if (opts.progress)
-							fst.progress.off();
-
-						opts.postprocess.call(frm);
-					});
-			},
-
-			/***********************************************************************
-			## fst.form._prepareFormData (HTMLFormElement form, Number maxDimension)
-
-			Creates FormData from a form, resizing eligible image uploads
-			before adding them to the resulting FormData object.
-			***********************************************************************/
-			_prepareFormData: async (frm, maxDimension = 1200) => {
-
-				// Get the original form data
-				const original = new FormData(frm);
-
-				// Get all entries
-				const entries = [...original.entries()];
-
-				// Cache resized files in case the same File occurs more than once
-				const resized = new Map();
-
-				// Process all entries
-				const processed = await Promise.all(
-					entries.map(async ([name, value]) => {
-
-						// Ignore ordinary form fields and empty file inputs
-						if (!(value instanceof File) || value.size === 0)
-							return [name, value];
-
-						// Resize each unique file only once
-						if (!resized.has(value))
-							resized.set(value, fst.form._resizeImage(value, maxDimension));
-
-						return [name, await resized.get(value)];
-					})
-				);
-
-				// Rebuild FormData, preserving entry order and filenames
-				const data = new FormData();
-
-				processed.forEach(([name, value]) => {
-					if (value instanceof File)
-						data.append(name, value, value.name);
-					else
-						data.append(name, value);
-				});
-
-				return data;
-			},
-
-			/***********************************************************************
-			## fst.form._resizeImage (File file, Number maxDimension)
-
-			Resize an image if either dimension exceeds maxDimension.
-			Returns a new File object, or the original file if resizing
-			is unnecessary or cannot be performed.
-			***********************************************************************/
-			_resizeImage: async (file, maxDimension = 1280) => {
-
-				// Only process supported raster image formats
-				const supported = ['image/jpeg', 'image/png', 'image/webp'];
-
-				if (!supported.includes(file.type.toLowerCase()))
-					return file;
-
-				// Decode image
-				let bitmap;
-
-				try {
-					bitmap = await createImageBitmap(file);
-
-					// Determine whether resizing is necessary
-					const scale = Math.min(1, maxDimension / bitmap.width, maxDimension / bitmap.height);
-
-					if (scale === 1)
-						return file;
-
-					// Calculate new dimensions, preserving aspect ratio
-					const width = Math.round(bitmap.width * scale);
-					const height = Math.round(bitmap.height * scale);
-
-					// Create an off-screen canvas
-					const canvas = document.createElement('canvas');
-					canvas.width = width;
-					canvas.height = height;
-
-					const ctx = canvas.getContext('2d');
-
-					// Draw resized image
-					ctx.drawImage(bitmap, 0, 0, width, height);
-
-					// Convert canvas to Blob
-					const blob = await new Promise((resolve, reject) => {
-						canvas.toBlob(
-							result => result ? resolve(result) : reject(
-								new Error('Canvas image conversion failed')
-							),
-							file.type,
-							0.85
-						);
-					});
-
-					// Ensure browser produced the requested format
-					if (blob.type !== file.type)
-						return file;
-
-					// Return resized image as a File
-					return new File([blob], file.name, { type: blob.type, lastModified: file.lastModified });
-				}
-				catch (err) {
-					console.warn(`Image resizing failed for ${file.name}:`, err);
-					return file;
-				}
-				finally {
-					bitmap?.close();
-				}
-			},
 		}
 	),
+	
+	_form_data: (form, submitter = null) => {
+		return new FormData(form, submitter);
+	},
+
+	_form_options: form => {
+
+		const name = fst.form.fname(form);
+		if (!name)
+			throw new TypeError('fst._form_options(): Invalid FST form');
+
+		return {
+			before_submit: function () { fst.form.errors.clear(this); },
+			on_success: function () {
+				if (this.closest('dialog'))
+					fst.dialog.close();
+				else
+					fst.redirect.back();
+			},
+			on_failure: function (errors) { fst.form.errors(this, errors); },
+			on_cancel: function () {
+				if (this.closest('dialog'))
+					fst.dialog.close();
+				else
+					fst.redirect.back();
+			},
+			image_max: 1280,
+			upload_max: null,
+			wait: true,
+			progress: false,
+			...(fst.form._options[name] ?? { })
+		};
+	},
+
+	_form_prepare: async (form, data, options) => {
+
+		// Resize uploaded images, if requested
+		if (options.image_max !== false) {
+
+			for (const input of form.querySelectorAll('input[type="file"]')) {
+
+				const files = input.files;
+				if (!files.length)
+					continue;
+
+				const resized = await Promise.all(
+					Array.from(files, file => fst._image_resize(file, options.image_max))
+				);
+
+				// Replace the original files in FormData
+				data.delete(input.name);
+				resized.forEach(file => {
+					data.append(input.name, file, file.name);
+				});
+			}
+		}
+
+		// Invoke before_submit callback
+		const result = await options.before_submit.call(form, data);
+
+		// Check for cancellation
+		if (result === false)
+			return false;
+
+		return data;
+	},
+
+	_form_response: (form, response, options) => {
+		if (response.valid)
+			options.on_success.call(form, response.data);
+		else
+			options.on_failure.call(form, response.errors);
+	},
+
+	_form_send: async (form, data, options) => {
+
+		// Send using fetch if upload progress is not requested
+		if (!options.progress) {
+			try {
+				const response = await fetch(form.action, {
+					method: 'POST',
+					body: data
+				});
+
+				const text = await response.text();
+
+				if (!response.ok)
+					throw new FSTError('Server returned an HTTP error', {
+						type: 'http',
+						status: response.status,
+						response: text
+					});
+
+				return response.status === 204 ? null : JSON.parse(text);
+			}
+			catch (err) {
+				if (err instanceof FSTError)
+					throw err;
+
+				throw new FSTError('Form submission failed', {
+					type: 'network',
+					cause: err
+				});
+			}
+		}
+
+		// Otherwise, use XMLHttpRequest to monitor upload progress
+		fst.wait.off();
+		fst.progress();
+
+		const xhr = new XMLHttpRequest();
+
+		return new Promise((resolve, reject) => {
+
+			xhr.upload.addEventListener('progress', evt => {
+				if (evt.lengthComputable)
+					fst.progress(Math.round((evt.loaded / evt.total) * 100));
+			});
+
+			xhr.addEventListener('load', () => {
+				const text = xhr.responseText;
+
+				if (xhr.status < 200 || xhr.status >= 300) {
+					reject(new FSTError('Server returned an HTTP error', {
+						type: 'http',
+						status: xhr.status,
+						response: text
+					}));
+					return;
+				}
+
+				try {
+					resolve(xhr.status === 204 ? null : JSON.parse(text));
+				}
+				catch (err) {
+					reject(new FSTError('Server returned invalid JSON', {
+						type: 'parse',
+						status: xhr.status,
+						response: text,
+						cause: err
+					}));
+				}
+			});
+
+			xhr.addEventListener('error', () => {
+				reject(new FSTError('Network request failed', {
+					type: 'network'
+				}));
+			});
+
+			xhr.addEventListener('abort', () => {
+				reject(new FSTError('Form submission aborted', {
+					type: 'abort'
+				}));
+			});
+
+			xhr.open('POST', form.action);
+			xhr.send(data);
+
+		}).finally(() => {
+			fst.progress.off();
+		});
+	},
 	
 	/***********************************************************************
 	## fst.progress (int percentage) {#fst-progress}
@@ -955,7 +887,7 @@ const fst = {
 	***********************************************************************/
 	progress: Object.assign(
 		percentage => {
-			const prog = document.querySelector('div[data-fst="progress"');
+			const prog = document.querySelector('div[data-fst="progress"]');
 			prog.style.display = 'flex';
 			const prog_bar = prog.querySelector('.progress-bar');
 			const prog_pct = percentage ?? 0;
@@ -968,7 +900,7 @@ const fst = {
 			Hide the progress overlay
 			***********************************************************************/
 			off: () => {
-				const prog = document.querySelector('div[data-fst="progress"');
+				const prog = document.querySelector('div[data-fst="progress"]');
 				prog.style.display = 'none';
 			}
 		}
@@ -1007,7 +939,7 @@ const fst = {
 			***********************************************************************/
 			back: n => {
 				// Type checks
-				if (n && !(typeof uri == 'string' || uri instanceof String))
+				if (n !== undefined && !(Number.isInteger(n) && n > 0))
 					throw new TypeError("fst.redirect(): 'html' must be a string");
 
 				n === undefined ? window.history.back() : window.history.go(-n);
@@ -1051,7 +983,74 @@ const fst = {
 			home: () => fst.replace('')
 		}
 	),
-	
+
+	_image_resize: async (file, dimensions = 1280) => {
+
+		// Only process supported raster image formats
+		const supported = ['image/jpeg', 'image/png', 'image/webp'];
+
+		if (!supported.includes(file.type.toLowerCase()))
+			return file;
+
+		// Determine maximum dimensions
+		const max = typeof dimensions == 'number' ? { width: dimensions, height: dimensions } : dimensions;
+
+		// Decode image
+		let bitmap;
+
+		try {
+			bitmap = await createImageBitmap(file);
+
+			// Determine scaling factor, preserving aspect ratio
+			const scale = Math.min(
+				1,
+				max.width ? max.width / bitmap.width : 1,
+				max.height ? max.height / bitmap.height : 1
+			);
+
+			// No resizing necessary
+			if (scale === 1)
+				return file;
+
+			// Calculate new dimensions
+			const width = Math.round(bitmap.width * scale);
+			const height = Math.round(bitmap.height * scale);
+
+			// Create an off-screen canvas
+			const canvas = document.createElement('canvas');
+			canvas.width = width;
+			canvas.height = height;
+
+			const ctx = canvas.getContext('2d');
+
+			// Draw resized image
+			ctx.drawImage(bitmap, 0, 0, width, height);
+
+			// Convert canvas to Blob
+			const blob = await new Promise((resolve, reject) => {
+				canvas.toBlob(
+					result => result ? resolve(result) : reject(new Error('Canvas image conversion failed')),
+					file.type,
+					0.85
+				);
+			});
+
+			// Ensure browser produced the requested format
+			if (blob.type !== file.type)
+				return file;
+
+			// Return resized image as a File
+			return new File([blob], file.name, { type: blob.type, lastModified: file.lastModified });
+		}
+		catch (err) {
+			console.warn(`Image resizing failed for ${file.name}:`, err);
+			return file;
+		}
+		finally {
+			bitmap?.close();
+		}
+	},
+
 	/***********************************************************************
 	## fst.trigger (String name, function fcn) {#fst-trigger}
 
@@ -1127,19 +1126,6 @@ const fst = {
 	)
 }
 
-// window.addEventListener('DOMContentLoaded', () => {
-// 	console.log('DOM is fully built.');
-
-// 	document.querySelectorAll('form').forEach((frm, idx) => {
-// 		frm.addEventListener('input', () => {
-// 			fst.dirty = true;
-// 		});
-// 		frm.addEventListener('submit', () => {
-// 			fst.dirty = false;
-// 		});
-// 	});
-// });
-
 // Once DOM is loaded, add event handlers
 window.addEventListener('DOMContentLoaded', () => {
 
@@ -1155,16 +1141,15 @@ window.addEventListener('DOMContentLoaded', () => {
 		if ((btn.dataset.fst ?? '') == 'form-cancel') {
 			evt.preventDefault();
 
-			// Get form name
-			const fname = fst.form.fname(btn);
+			// Get the form
+			const form = fst.form(btn);
 
-			// If a cancel handler is defined, call it
-			if (fst.form._options[fname] && fst.form._options[fname].cancel)
-				fst.form._options[fname].cancel();
-			// Else redirect back
-			else
-				fst.redirect.back();
-		
+			// Get form options
+			const options = fst._form_options(form);
+
+			// Call the form cancel callback
+			options.on_cancel.call(form);
+
 			return;
 		}
 
@@ -1217,18 +1202,62 @@ window.addEventListener('DOMContentLoaded', () => {
 	});
 });
 
-// document.addEventListener('input', evt => {
-// 	const frm = fst.form(evt.target);
-// 	if (frm.dataset.fst == 'form')
-// 		frm.dataset.fstModified = 'modified';
-// });
-
 document.addEventListener('submit', async evt => {
 
-	// If an FST-generated form, handle form submission via fst.form.submit
-	if (evt.target.dataset.fst && evt.target.action && evt.target.dataset.fst == 'form' && evt.target.action.match(/\?_form=\w+$/)) {
-		evt.preventDefault();
-		fst.form.submit(evt.target);
+	// Check whether this is an FST form
+	const form = fst.form(evt.target);
+	if (!form)
+		return;
+
+	evt.preventDefault();
+
+	let options;
+
+	try {
+
+		// Get form options
+		options = fst._form_options(form);
+
+		// Display wait indicator
+		if (options.wait)
+			fst.wait();
+
+		// Collect form data
+		const data = fst._form_data(form, evt.submitter);
+
+		// Prepare form data
+		const prepared = await fst._form_prepare(form, data, options);
+
+		// Stop if submission was cancelled
+		if (prepared === false)
+			return;
+
+		// Check combined file size
+		if (options.upload_max !== null) {
+			const size = [...prepared.values()]
+				.reduce((total, value) =>
+					total + (value instanceof File ? value.size : 0), 0);
+
+			if (size > options.upload_max)
+				throw new FSTError('Combined file size exceeds upload_max', {
+					type: 'upload'
+				});
+		}
+
+		// Send request
+		const response = await fst._form_send(form, prepared, options);
+
+		// Process response
+		fst._form_response(form, response, options);
+
+	}
+	catch (err) {
+		console.error('FST form submission failed:', err);
+	}
+	finally {
+		// Remove wait indicator
+		if (options?.wait)
+			fst.wait.off();
 	}
 });
 
@@ -1280,10 +1309,3 @@ window.addEventListener('load', () => {
 			event.preventDefault();
 	});
 });
-
-// window.addEventListener('beforeunload', (evt) => {
-// 	// if (fst.form._modified) {
-// 		evt.preventDefault();
-// 		evt.returnValue = ''; // Legacy browser compatibility
-// 	// }
-// });
