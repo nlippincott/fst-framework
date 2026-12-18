@@ -47,11 +47,11 @@ class Framework {
 
 	// FST version constants
 	/** FST version number. */
-	const VERSION = '6.2-alpha';
+	const VERSION = '7.0-alpha';
 	/** FST copyright dates */
 	const VERSION_COPYRIGHT = '2004-26';
 	/** FST version release date */
-	const VERSION_RELEASE = '2026-11-27';
+	const VERSION_RELEASE = '2026-12-18';
 
 	// Minimum PHP version required
 	/** @ignore */
