@@ -940,7 +940,7 @@ const fst = {
 			back: n => {
 				// Type checks
 				if (n !== undefined && !(Number.isInteger(n) && n > 0))
-					throw new TypeError("fst.redirect(): 'html' must be a string");
+					throw new TypeError("fst.redirect(): 'n' must be a positive integer");
 
 				n === undefined ? window.history.back() : window.history.go(-n);
 			},
