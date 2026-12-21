@@ -275,7 +275,15 @@ const fst = {
 
 			Closes the dialog box
 			***********************************************************************/
-			close: () => { fst._dialog.close(); },
+			close: () => {
+				if (!fst._dialog.open)
+					return Promise.resolve();
+
+				return new Promise(resolve => {
+					fst._dialog.addEventListener('close', resolve, { once: true });
+					fst._dialog.close();
+				});
+			},
 
 			/***********************************************************************
 			## fst.dialog.confirm (String html, String button_ok, String button_cancel, Object options)
