@@ -6,13 +6,11 @@ applications. This module includes support for fetch-based calls and form
 submissions to the framework, as well as convenience functions for
 modal dialogs.
 
-This library is intended to replace fst-jquery.js and fst-jqueryui.js.
+This library replaces fst-jquery.js and fst-jqueryui.js from FST version 6.1.
 It is written in pure JavaScript; there is no need to include jQuery.
-
-This is considered experimental in FST version 6.2.
 ***********************************************************************/
 
-// FST Application Framework, Version 6.2
+// FST Application Framework, Version 7.0
 // Copyright (c) 2004-26, Norman Lippincott Jr, Saylorsburg PA USA
 // All Rights Reserved
 //
@@ -21,8 +19,10 @@ This is considered experimental in FST version 6.2.
 // Usage without permission is strictly prohibited.
 
 // If browser back button was used, flush cache
-(() => { window.onpageshow = evt => { if (evt.persisted) window.location.reload(); }; })();
-
+window.addEventListener('pageshow', evt => {
+	if (evt.persisted)
+		window.location.reload();
+});
 
 /***********************************************************************
 # FSTError
@@ -61,7 +61,7 @@ const fst = {
 		// Type checks
 		if (!(typeof name == 'string' || name instanceof String) || name === '')
 			throw new TypeError("fst.call(): 'name' must be a string");
-		if (typeof data != 'object')
+		if (data === null || typeof data != 'object' || Array.isArray(data))
 			throw new TypeError("fst.call(): 'data' must be an object");
 
 		// Result from Controller (undefined until successful)
@@ -172,7 +172,7 @@ const fst = {
 	),
 
 	/***********************************************************************
-	## fst.dialog (String html, Function callback, Array buttons, Object options) {#fst-dialog}
+	## fst.dialog (String html, Array buttons, Object options)
 
 	Opens a modal dialog
 
@@ -189,9 +189,9 @@ const fst = {
 	no buttons will appear. If passed as null, the dialog can only be closed
 	programatically.
 
-	This function resolves with Promise, with the result being the text of
-	the button used to close the dialog. If the dialog is closed using the
-	escape or is closed programatically, the result is an empty string.
+	This function returns a Promise that resolves with the text of the button
+	used to close the dialog. If the dialog is closed using Escape or is closed
+	programmatically, the result is an empty string.
 	***********************************************************************/
 	dialog: Object.assign(
 		(html, buttons = null, options = { }) => {
@@ -278,7 +278,7 @@ const fst = {
 			close: () => { fst._dialog.close(); },
 
 			/***********************************************************************
-			## fst.dialog.confirm (String message, Function callback, Object options) {#fst-dialog-confirm}
+			## fst.dialog.confirm (String html, String button_ok, String button_cancel, Object options)
 
 			Opens a modal confirmation dialog box
 
@@ -288,9 +288,8 @@ const fst = {
 			- ***options***: Object, options:
 				- escape: Boolean, allow Escape key to close, default true
 
-			Returns a Promise that resolves to true if the dialog is closed
-			with the confirmation ("OK") button,
-			or false if closed with the cancel button or the Escape key.
+			Returns a Promise that resolves to true if the confirmation button is selected,
+			or false if the cancel button is selected or the dialog is closed using Escape.
 
 			Usage example 1:
 			```
@@ -317,6 +316,8 @@ const fst = {
 					throw new TypeError("fst.dialog.confirm(): 'button_ok' must be a string");
 				if (!(typeof button_cancel == 'string' || button_cancel instanceof String))
 					throw new TypeError("fst.dialog.confirm(): 'button_cancel' must be a string");
+				if (String(button_ok) === String(button_cancel))
+					throw new TypeError("fst.dialog.confirm(): button labels must be different");
 				if (options !== null && (typeof options != 'object' || Array.isArray(options)))
 					throw new TypeError("fst.dialog.confirm(): 'options' must be an object");
 
@@ -327,7 +328,7 @@ const fst = {
 				};
 
 				return fst.dialog(html, [ button_ok, button_cancel ], opts)
-					.then(result => result === button_ok);
+					.then(result => result === String(button_ok));
 			},
 
 			/***********************************************************************
@@ -371,95 +372,124 @@ const fst = {
 			},
 
 			/***********************************************************************
-			## fst.dialog.form (String name, Object options) {#fst-dialog-form}
+			## fst.dialog.form (String name, Object data, Object options) {#fst-dialog-form}
 
 			Opens a dialog box with form content provided by the Controller. Content
-			is assumed to include a form. Two buttons are provided, one to submit the
+			must include a form. Two buttons are provided, one to submit the
 			form and another to cancel.
 
 			- ***name***: String, name of the content area
+			- ***data***: Object, data to accompany the content request
 			- ***options***: Object, options:
-				- button: String, text to appear on submit button, default "OK"
-				- button_cancel: String, text to appear on cancel button, default "Cancel"
-				- *callback*: Function called after successful server form processing. Receives the server response as its argument.
-				- *callback_fail*: Function called after failed server form processing. Receives the server response as its argument.
-				- *data*: Data to be passed to the Framework for content retrieval
+				- button_ok: String, text to appear on submit button, default "OK" (or null for no button)
+				- button_cancel: String, text to appear on cancel button, default "Cancel" (or null for no button)
 				- *escape*: Boolean, allow Escape key to cancel, default true
-				- *progress*: Show progress indicator. Default is true if form has a file input, false otherwise.
 
-			Upon successful form submission, the dialog is first closed then the function
-			provided by *callback* is called. If unsuccessful, function *callback_fail*
-			is called with the dialog remaining open.
+			Upon successful form submission, the on_success callback specified through fst.form.options() is invoked.
+			By default, if the form is contained within a dialog, the dialog is closed.
+			Otherwise, the browser returns to the previous page.
+			If a custom callback is specified, the application is responsible for any desired dialog-closing or navigation behavior.
 
-			The cancel button closes the dialog without submitting the form. If *button_cancel*
-			is provided as undefined or null, no cancel button is provided. However, if no
-			cancel button, the dialog may still be closed with the escape key, unless
-			*escape* os provided as false.
+			The cancel button closes the dialog without submitting the form.
 			***********************************************************************/
-			form: (name, options) => {
+			form: async (name, data = { }, options = { }) => {
 
 				// Type checks
 				if (!(typeof name == 'string' || name instanceof String))
-					throw new TypeError("fst.dialog.content(): 'name' must be a string");
-				if (options && !(typeof options == 'object'))
-					throw new TypeError("fst.dialog.content(): 'options' must be an object");
+					throw new TypeError("fst.dialog.form(): 'name' must be a string");
 
+				if (data === null || typeof data != 'object' || Array.isArray(data))
+					throw new TypeError("fst.dialog.form(): 'data' must be an object");
 
-				// Retrieve and update dialog content, show the dialog
-				fst.call('_content', {
-					callback: async resp => {
+				if (options === null || typeof options != 'object' || Array.isArray(options))
+					throw new TypeError("fst.dialog.form(): 'options' must be an object");
 
-						// Populate the dialog content
-						fst._dialog_content.innerHTML = await resp;
+				// Apply default options
+				const opts = {
+					button_ok: 'OK',
+					button_cancel: 'Cancel',
+					escape: true,
+					...options
+				};
 
-						// Ensure content contains a form
-						const frm = fst._dialog_content.querySelector('form[data-fst="form"]');
-						if (!frm)
-							throw new Error("fst.dialog.form(): Dialog content does not include a form");
+				// Validate option names
+				const valid = ['button_ok', 'button_cancel', 'escape'];
 
-						// Apply default options
-						const opts = {
-							button: 'OK',
-							button_cancel: 'Cancel',
-							callback: resp => { },
-							callback_fail: resp => { fst.form.errors(frm, resp.errors); },
-							data: { },
-							escape: true,
-							...(options ?? { })
-						};
-
-						// Create OK and Cancel buttons
-						const btn1 = document.createElement('button');
-						btn1.textContent = opts.button;
-						btn1.addEventListener('click', () => {
-							// TODO: Consider 'this' context on callbacks?
-							fst.form.submit(frm, {
-								callback: async resp => {
-									fst.dialog.close();
-									opts.callback.call(frm, await resp);
-								},
-								callback_fail: async resp => { opts.callback_fail.call(frm, await resp); }
-							});
-						});
-						const btn2 = opts.button_cancel ? document.createElement('button') : null;
-						if (btn2 !== null) {
-							btn2.textContent = opts.button_cancel;
-							btn2.addEventListener('click', () => { fst.dialog.close(); });
-						}
-
-						// Populate the dialog controls
-						const controls = document.createElement('div');
-						controls.append(btn1);
-						if (btn2 !== null)
-							controls.append(btn2);
-						fst._dialog_controls.replaceChildren(controls);
-						fst._dialog.classList.remove('no-controls');
-
-						// Show the dialog
-						fst._dialog.showModal();
-					},
-					data: { _content: name }
+				Object.keys(options).forEach(key => {
+					if (!valid.includes(key))
+						throw new TypeError(`fst.dialog.form(): Invalid option '${key}'`);
 				});
+
+				// Validate button text
+				['button_ok', 'button_cancel'].forEach(key => {
+					if (opts[key] !== null && !(typeof opts[key] == 'string' || opts[key] instanceof String))
+						throw new TypeError(`fst.dialog.form(): '${key}' must be a string or null`);
+				});
+
+				// Validate escape
+				if (typeof opts.escape != 'boolean')
+					throw new TypeError("fst.dialog.form(): 'escape' must be a Boolean");
+			
+				// Check that no other dialog is open
+				if (fst._dialog.open)
+					throw new FSTError('fst.dialog.form(): a dialog is already open');
+
+				// Retrieve Controller content
+				const html = await fst.call('_content', {
+					...data,
+					_content: name
+				});
+
+				// Populate dialog content
+				fst._dialog_content.innerHTML = html;
+
+				// Locate the FST form
+				const form = fst._dialog_content.querySelector('form[data-fst="form"]');
+
+				if (!form)
+					throw new Error("fst.dialog.form(): Controller content does not contain an FST form");
+
+				// Verify form ID
+				if (!form.id)
+					throw new Error("fst.dialog.form(): FST form does not have an id");
+			
+				// Create dialog controls
+				const controls = document.createElement('form');
+				controls.method = 'dialog';
+
+				// Create OK button, if requested
+				if (opts.button_ok !== null) {
+					const btn = document.createElement('button');
+					btn.type = 'submit';
+					btn.textContent = opts.button_ok;
+					btn.setAttribute('form', form.id);
+					controls.append(btn);
+				}
+
+				// Create Cancel button, if requested
+				if (opts.button_cancel !== null) {
+					const btn = document.createElement('button');
+					btn.type = 'button';
+					btn.textContent = opts.button_cancel;
+					btn.dataset.fst = 'form-cancel';
+					btn.setAttribute('form', form.id);
+					controls.append(btn);
+				}
+
+				// Populate dialog controls
+				fst._dialog_controls.replaceChildren(controls);
+
+				// Update controls visibility
+				if (controls.children.length)
+					fst._dialog.classList.remove('no-controls');
+				else
+					fst._dialog.classList.add('no-controls');
+
+				// Set Escape key behavior
+				fst._dialog_escape = opts.escape;
+
+				// Show the dialog
+				fst._dialog.showModal();
 			}
 		}
 	),
@@ -514,7 +544,7 @@ const fst = {
 				- *wait*: Display the wait indicator during submission and, if *progress* is true, during file upload preparation. Default: true.
 				- *progress*: Display actual upload progress using fst.progress(), default false;
 
-			Functions specified for *before_submit*, *on_success*, and *on_failure* are called with the form element as their this context (when using regular functions rather than arrow functions).
+			Functions specified for before_submit, on_success, on_failure, and on_cancel are called with the form element as their this context (when using regular functions rather than arrow functions).
 
 			Default *before_submit* behavior calls fst.form.errors.clear() to clear existing error messages.
 
@@ -617,8 +647,8 @@ const fst = {
 					throw new TypeError("fst.form.error(), 'message' must be a string");
 
 				// Get error message area for the named field
-				// Note that the error message might not be found if for is not default FST form formatting
-				const err = frm.querySelector(`div[data-fst="form-controls-row"]:has([name="${name}"]) + div[data-fst="form-error"]`);
+				// Note that the error message might not be found if form is not default FST form formatting
+				const err = frm.querySelector(`div[data-fst="form-controls-row"]:has([name="${CSS.escape(name)}"]) + div[data-fst="form-error"]`);
 
 				// Add message to message area, if found
 				if (err) {
@@ -647,7 +677,7 @@ const fst = {
 					const frm = fst.form(form);
 					if (!frm)
 						throw new TypeError("fst.form.errors(): 'form' must be a valid FST form");
-					if (!(typeof errors == 'object'))
+					if (errors === null || typeof errors != 'object' || Array.isArray(errors))
 						throw new TypeError("fst.form.errors(), 'errors' must be an object");
 
 					Object.entries(errors).forEach(([key, value]) => {
@@ -693,10 +723,16 @@ const fst = {
 
 				// Type check
 				if (!(obj instanceof Element))
-					throw new TypeError("fst.form.name(): 'obj' must be a DOM element");
+					throw new TypeError("fst.form.fname(): 'obj' must be a DOM element");
 
 				const frm = fst.form(obj);
+				if (!frm)
+					return null;
+
 				const matches = frm.action.match(/\?_form=(\w+)/);
+				if (matches === null)
+					return null;
+
 				return matches[1];
 			},
 
@@ -778,17 +814,21 @@ const fst = {
 		return data;
 	},
 
-	_form_response: (form, response, options) => {
+	_form_response: async (form, response, options) => {
 		if (response.valid)
-			options.on_success.call(form, response.data);
+			await options.on_success.call(form, response.data);
 		else
-			options.on_failure.call(form, response.errors);
+			await options.on_failure.call(form, response.errors);
 	},
 
 	_form_send: async (form, data, options) => {
 
 		// Send using fetch if upload progress is not requested
 		if (!options.progress) {
+
+			// Result from Controller (undefined until successful)
+			let result;
+		
 			try {
 				const response = await fetch(form.action, {
 					method: 'POST',
@@ -797,6 +837,7 @@ const fst = {
 
 				const text = await response.text();
 
+				// Check HTTP status
 				if (!response.ok)
 					throw new FSTError('Server returned an HTTP error', {
 						type: 'http',
@@ -804,7 +845,24 @@ const fst = {
 						response: text
 					});
 
-				return response.status === 204 ? null : JSON.parse(text);
+				// Handle no-content response
+				if (response.status === 204)
+					result = null;
+
+				// Parse JSON
+				else {
+					try {
+						result = JSON.parse(text);
+					}
+					catch (err) {
+						throw new FSTError('Server returned invalid JSON', {
+							type: 'parse',
+							status: response.status,
+							response: text,
+							cause: err
+						});
+					}
+				}
 			}
 			catch (err) {
 				if (err instanceof FSTError)
@@ -815,6 +873,8 @@ const fst = {
 					cause: err
 				});
 			}
+
+			return result;
 		}
 
 		// Otherwise, use XMLHttpRequest to monitor upload progress
@@ -922,7 +982,7 @@ const fst = {
 		uri => {
 				// Type checks
 				if (!(typeof uri == 'string' || uri instanceof String))
-					throw new TypeError("fst.redirect(): 'html' must be a string");
+					throw new TypeError("fst.redirect(): 'uri' must be a string");
 
 				window.location = fst.uri(uri);
 			}, {
@@ -1094,7 +1154,7 @@ const fst = {
 		if (!(typeof uri == 'string' || uri instanceof String))
 			throw new TypeError("fst.uri(): 'uri' must be a string");
 
-		var absuri = /^(\w+:|\/|\?)/; // begins with protocol, '/', or '?'
+		const absuri = /^(\w+:|\/|\?)/; // begins with protocol, '/', or '?'
 		return absuri.test(uri) ? uri : (_approot ? _approot : '/') + uri;
 	},
 
@@ -1130,7 +1190,7 @@ const fst = {
 window.addEventListener('DOMContentLoaded', () => {
 
 	// Event handler for FST button click
-	document.addEventListener('click', evt => {
+	document.addEventListener('click', async evt => {
 
 		// Check target for button, if no button then no action
 		const btn = evt.target.closest('button');
@@ -1142,13 +1202,13 @@ window.addEventListener('DOMContentLoaded', () => {
 			evt.preventDefault();
 
 			// Get the form
-			const form = fst.form(btn);
+			const form = fst.form(btn.form);
 
 			// Get form options
 			const options = fst._form_options(form);
 
 			// Call the form cancel callback
-			options.on_cancel.call(form);
+			await options.on_cancel.call(form);
 
 			return;
 		}
@@ -1159,10 +1219,10 @@ window.addEventListener('DOMContentLoaded', () => {
 			evt.preventDefault();
 
 			// If href begins with '?', check for and call trigger
-			if (href.substr(0, 1) == '?') {
+			if (href.startsWith('?')) {
 
 				// Determine the action
-				const action = href.substr(1);
+				const action = href.slice(1);
 
 				// If a defined trigger, call the trigger function
 				if (fst._triggers[action])
@@ -1190,7 +1250,7 @@ window.addEventListener('DOMContentLoaded', () => {
 		evt.preventDefault();
 
 		// Get the action (follows "?")
-		const action = a.getAttribute('href').substr(1);
+		const action = a.getAttribute('href').slice(1);
 
 		// If a defined trigger, call trigger function passing A element as context
 		if (fst._triggers[action])
@@ -1248,8 +1308,7 @@ document.addEventListener('submit', async evt => {
 		const response = await fst._form_send(form, prepared, options);
 
 		// Process response
-		fst._form_response(form, response, options);
-
+		await fst._form_response(form, response, options);
 	}
 	catch (err) {
 		console.error('FST form submission failed:', err);
