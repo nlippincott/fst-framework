@@ -51,7 +51,7 @@ class Framework {
 	/** FST copyright dates */
 	const VERSION_COPYRIGHT = '2004-26';
 	/** FST version release date */
-	const VERSION_RELEASE = '2026-12-18';
+	const VERSION_RELEASE = '2026-12-22';
 
 	// Minimum PHP version required
 	/** @ignore */
@@ -616,23 +616,11 @@ class Framework {
 			// Determine if data is passed as JSON.
 			$is_json = isset($_SERVER['CONTENT_TYPE']) && strpos($_SERVER['CONTENT_TYPE'], 'application/json') !== false;
 
-			// Get data passed. If passed as JSON decode it, otherwise it is
-			// passed via $_POST.
-			$data = $is_json ? json_decode(file_get_contents('php://input'), true) : $_POST;
+			// Get data passed from client, assign to Controller data property.
+			self::ctrl()->data = $is_json ? json_decode(file_get_contents('php://input')) : (object)$_POST;
 
-			// Call data initialization methods for data values. Initialization
-			// methods have name init_KEY where KEY is the key of any data
-			// value provided. The value is passed as an argument. Any key
-			// values beginning with '_' are ignored.
-			foreach ($data as $k=>$v) {
-				$method = "init_$k";
-				if ($k[0] != '_' && method_exists(self::ctrl(), $method))
-					self::ctrl()->$method($v);
-			}
-
-			// If data was passed as JSON invoke the call handler, otherwise
-			// invoke the Ajax handler (which also handles form submissions).
-			$is_json ? self::ctrl()->_invoke_call_handler($data) : self::ctrl()->_invoke_ajax_handler();
+			// Invoke the Controller call handler.
+			self::ctrl()->_invoke_call_handler();
 			exit;
 		}
 

@@ -20,6 +20,15 @@ namespace FST;
 abstract class Controller {
 
 	/**
+	 * Request data object.
+	 * 
+	 * An object representing data passed to the controller via client-side
+	 * actions (POST method). For regular page requests (GET method), value
+	 * is null.
+	 */
+	public ?object $data = null;
+
+	/**
 	 * Template name.
 	 *
 	 * This is used by the Template Engine during page generation. Controllers
@@ -255,42 +264,28 @@ abstract class Controller {
 	 */
 	protected function reload () { $this->redirect($this->args()); }
 
-	// Invoke the Ajax handler specified by the action (final).
-	// This is called by the framework when the controller is instantiated
-	// via an Ajax call (when using fst-jquery.js). This invokes the
-	// appropriate Ajax handler as determined by the action.
-	/** @ignore */
-	final public function _invoke_ajax_handler () {
-		$handler = method_exists($this, "ajax_{$this->action()}") ? "ajax_{$this->action()}" : (method_exists($this, 'ajax') ? 'ajax' : null);
-		if ($handler) {
-			header('Content-type: application/json');
-			print json_encode($this->$handler());
-			exit;
-		}
-	}
-
 	// Invoke the Call handler specified by the callable name (final).
 	// This is called by the framework when the controller is instantiated
-	// via a fetch initiated by fst.call in the fst.js library. This invokes
-	// the Controller method given by the callable name ($this->action).
-	// The data object passed via fst.call is passed to the
-	// callable method as an associative array.
-	final public function _invoke_call_handler (array $data) {
-		$name = $this->action(); // Get client-side callable name
-		if ($name == '_content') {
-			// Backward compatibile content request
-			// TODO: Re-work this for FST 7
-			$ret = $this->ajax__content($data);
-		}
-		else if (array_key_exists($name, $this->_callables)) {
-			// Call handler, save return value
-			$ret = $this->{$this->_callables[$name]}($data);
-		}
+	// as a result of a client-side action (either by fst.call() or
+	// fst.content() in fst.js, or a form submission).
+	final public function _invoke_call_handler () {
+
+		// Get client-side callable name
+		$name = $this->action();
+
+		// Check for build-in callable.
+		if (in_array($name, ['_content', '_form']))
+			$ret = $this->$name();
+		// Else check for defined callable.
+		else if (array_key_exists($name, $this->_callables))
+			$ret = $this->{$this->_callables[$name]}();
 		// If no handler, throw an error
 		else
 			throw new UsageException("Controller callable '$name' is not defined");
+
 		// Encode return value as JSON
 		$json = json_encode($ret, JSON_THROW_ON_ERROR);
+
 		// Send JSON response
 		header('Content-type: application/json; charset=utf-8');
 		print $json;
@@ -364,13 +359,12 @@ abstract class Controller {
 			$this->$preprocessor();
 	}
 
-	// Ajax handler for producing dynamic content (final).
+	// Built-in callable for producing dynamic content (final).
 	/** @ignore */
-	final public function ajax__content ($data = null) {
+	final public function _content () {
 
 		// Get name of content area
-		// For legacy calls, name is found in $_POST, else $data
-		$name = $data === null ? ($_POST['_content'] ?? null) : ($data['_content'] ?? null);
+		$name = $this->data->_content ?? null;
 
 		// Invoke content preprocessor
 		$pre = $this->_invoke_content_preprocessor($name);
@@ -400,12 +394,7 @@ abstract class Controller {
 		return "$content";
 	}
 
-	// Ajax handler for processing registered forms (final).
+	// Built-in callable for processing registered forms (final).
 	/** @ignore */
-	final public function ajax__form ()
-		{ return $this->_invoke_form_handler(); }
-
-	// Post handler for processing registered forms (final).
-	/** @ignore */
-	final public function post__form () { $this->_invoke_form_handler(); }
+	final public function _form () { return $this->_invoke_form_handler(); }
 }
