@@ -119,7 +119,7 @@ const fst = {
 	},
 	
 	/***********************************************************************
-	## fst.content (String area, Object data) {#fst-content}
+	## fst.content (String area, Object data = { }) {#fst-content}
 
 	Populate framework content area via Call
 
@@ -172,7 +172,7 @@ const fst = {
 	),
 
 	/***********************************************************************
-	## fst.dialog (String html, Array buttons, Object options)
+	## fst.dialog (String html, Array buttons = null, Object options = { })
 
 	Opens a modal dialog
 
@@ -249,7 +249,7 @@ const fst = {
 			return promise;
 		}, {
 			/***********************************************************************
-			## fst.dialog.alert (String html, String button) {#fst-dialog-alert}
+			## fst.dialog.alert (String html, String button = 'Close') {#fst-dialog-alert}
 
 			Opens a modal alert/informational dialog box
 
@@ -286,7 +286,7 @@ const fst = {
 			},
 
 			/***********************************************************************
-			## fst.dialog.confirm (String html, String button_ok, String button_cancel, Object options)
+			## fst.dialog.confirm (String html, String button_ok = 'OK', String button_cancel = 'Cancel', Object options = { })
 
 			Opens a modal confirmation dialog box
 
@@ -340,7 +340,7 @@ const fst = {
 			},
 
 			/***********************************************************************
-			## fst.dialog.content (String name, Object data, Array buttons, Object options) {#fst-dialog-content}
+			## fst.dialog.content (String name, Object data = { }, Array buttons = ['Close'], Object options = { }) {#fst-dialog-content}
 
 			Opens a modal informational dialog box with Controller-provided content
 
@@ -380,7 +380,7 @@ const fst = {
 			},
 
 			/***********************************************************************
-			## fst.dialog.form (String name, Object data, Object options) {#fst-dialog-form}
+			## fst.dialog.form (String name, Object data = { }, Object options = { }) {#fst-dialog-form}
 
 			Opens a dialog box with form content provided by the Controller. Content
 			must include a form. Two buttons are provided, one to submit the
@@ -569,6 +569,7 @@ const fst = {
 				if (typeof name != 'string' || name === '')
 					throw new TypeError("fst.form.options(): 'name' must be a non-empty string");
 
+				// TODO: Should this also check for undefined?
 				if (options === null || typeof options != 'object' || Array.isArray(options))
 					throw new TypeError("fst.form.options(): 'options' must be an object");
 
@@ -727,6 +728,7 @@ const fst = {
 			element, then returns the name of the form. If no such form element it
 			found, returns null.
 			***********************************************************************/
+			// TODO: Could this be called just 'name'? Was 'fname' used due to a problem calling it 'name'?
 			fname: obj => {
 
 				// Type check
