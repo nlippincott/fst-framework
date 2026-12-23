@@ -603,23 +603,22 @@ class Framework {
 				self::ctrl()->$method();
 		}
 
+		// If a POST request, this is a client-side call. Any data is passed via
+		// php://input in JSON format or via $_POST. Set the Controller's data
+		// object to the data passed
+		if ($_SERVER['REQUEST_METHOD'] == 'POST') {
+			if (($_SERVER['CONTENT_TYPE']) && strpos($_SERVER['CONTENT_TYPE'], 'application/json') !== false)
+				self::ctrl()->data = json_decode(file_get_contents('php://input'));
+			else
+				self::ctrl()->data = (object)$_POST;
+		}
+
 		// Initialize the controller.
 		self::ctrl()->init();
 
-		// If a POST request, it is assumed to be an Ajax or fetch request
-		// from the client (as of FST version 6.2). Retrieve the posted data,
-		// whether through $_POST (for legacy Ajax requests via fst-jquery.js
-		// or a form submission) or JSON input (for modern fetch requests via
-		// fst.js).
+		// If a POST request, pass the request to the Controller's call
+		// handler, then exit.
 		if ($_SERVER['REQUEST_METHOD'] == 'POST') {
-
-			// Determine if data is passed as JSON.
-			$is_json = isset($_SERVER['CONTENT_TYPE']) && strpos($_SERVER['CONTENT_TYPE'], 'application/json') !== false;
-
-			// Get data passed from client, assign to Controller data property.
-			self::ctrl()->data = $is_json ? json_decode(file_get_contents('php://input')) : (object)$_POST;
-
-			// Invoke the Controller call handler.
 			self::ctrl()->_invoke_call_handler();
 			exit;
 		}
