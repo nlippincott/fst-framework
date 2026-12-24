@@ -105,14 +105,14 @@ abstract class MongoModel {
 	 *
 	 * @param mixed $properties Associative array or object of initial properties (optional)
 	 */
-	public function __construct (mixed $properties=null)
+	public function __construct (array|object|null $properties=null)
 		{ if ($properties) $this->set($properties); }
 
 	// Magic method to define function for retrieval of objects of another
 	// derived class that reference a document from this class. Optional
 	// arguments to the function are the query, sort criteria, and projection.
 	/** @ignore */
-	public function __call (string $fcn, array $args) {
+	public function __call (string $fcn, array $args) : array {
 		if (!array_key_exists($fcn, static::$referenced_by))
 			throw new UsageException("Call to undefined method: $fcn");
 
@@ -161,7 +161,7 @@ abstract class MongoModel {
 	// referenced property, an object of the referenced class is created
 	// and returned if a document is referenced, or null if none referenced.
 	/** @ignore */
-	public function __get (string $fld) {
+	public function __get (string $fld) : mixed {
 
 		// If getting '_id', return Mongo Object ID
 		if ($fld == '_id')
@@ -211,7 +211,7 @@ abstract class MongoModel {
 	// exists and has non-null return value, or dynamic property exists
 	// and is not null.
 	/** @ignore */
-	public function __isset (string $fld) {
+	public function __isset (string $fld) : bool {
 		switch ($fld) {
 		case 'id':
 		case '_id':
@@ -230,7 +230,7 @@ abstract class MongoModel {
 	// When setting referenced objects, the object being assigned must be
 	// of the designated referenced class, else an exception is thrown.
 	/** @ignore */
-	public function __set (string $fld, mixed $val) {
+	public function __set (string $fld, mixed $val) : void {
 
 		// May not assign 'id', '_id', '_id_*', or any private properties
 		if ($fld == 'id' || $fld == '_id' || substr($fld, 0, 4) == '_id_')
@@ -251,7 +251,7 @@ abstract class MongoModel {
 					unset($this->__docs[$fld]);
 				if (isset($this->__id_refs[$fld]))
 					unset($this->__id_refs[$fld]);
-				return null;
+				return;
 			}
 			// If $val is a string, attempt to convert to doc of expected type
 			if (is_string($val)) {
@@ -270,22 +270,22 @@ abstract class MongoModel {
 				throw new UsageException("Unsaved object assigned to referenced field");
 			$this->__id_refs[$fld] = $val->_id;
 			$this->__docs[$fld] = $val;
-			return $val;
+			return;
 		}
 
 		// If a setter exists for this object, call it and return
 		if (method_exists($this, "set_$fld")) {
 			call_user_func([ $this, "set_$fld" ], $val);
-			return $this->$fld;
+			return;
 		}
 
 		// Set (or create) dynamic property
-		return $this->__dyn[$fld] = $val;
+		$this->__dyn[$fld] = $val;
 	}
 
 	// Magic method to unset referenced properties
 	/** @ignore */
-	public function __unset (string $fld) {
+	public function __unset (string $fld) : void {
 
 		// If a referenced object, remove its id from referenced id's.
 		if (array_key_exists($fld, static::$references))
@@ -297,7 +297,7 @@ abstract class MongoModel {
 	}
 
 	/** @ignore */
-	static public function __callStatic (string $fcn, array $args) {
+	static public function __callStatic (string $fcn, array $args) : MongoModel|array|int {
 		// Implements 'find_by_*' and 'find_all_by_*' and 'count_by_*' static
 		//	methods.
 
@@ -341,7 +341,7 @@ abstract class MongoModel {
 	 * The document is removed from the collection. Upon deletion, the object
 	 * properties remain intact and represent an unsaved document.
 	 */
-	public function delete () {
+	public function delete () : void {
 		// Remove the current document
 		if ($this->_id) {
 			$write = new \MongoDB\Driver\BulkWrite();
@@ -371,7 +371,7 @@ abstract class MongoModel {
 	 * @param array $rec Associative array of field values from database
 	 * @return mixed[] Associative array of field values for the object model
 	 */
-	protected function read ($rec) { return $rec; }
+	protected function read ($rec) : array { return $rec; }
 
 	/**
 	 * Save current document to database.
@@ -380,7 +380,7 @@ abstract class MongoModel {
 	 * document. If an unsaved document, a new document is added to the
 	 * collection.
 	 */
-	public function save () {
+	public function save () : void {
 
 		// Cannot save a read-only document
 		if ($this->__readonly)
@@ -432,7 +432,7 @@ abstract class MongoModel {
 	 *
 	 * @param mixed $properties Associative array or object of key/value pairs
 	 */
-	public function set (mixed $properties) {
+	public function set (mixed $properties) : void {
 
 		if (!is_array($properties) && !is_object($properties))
 			throw new UsageException('Argument to Mongo::set must be array or object');
@@ -457,7 +457,7 @@ abstract class MongoModel {
 	 * @param array $rec Associative array of field values from the model
 	 * @return mixed[] Associative array of field values for the database
 	 */
-	protected function write ($rec) { return $rec; }
+	protected function write ($rec) : array { return $rec; }
 
 	/**
 	 * Runs an aggregation against the collection.
@@ -468,7 +468,7 @@ abstract class MongoModel {
 	 * @param array $pipeline A Mongo aggregation pipeline
 	 * @return mixed[] Aggregation results
 	 */
-	static public function aggregate (array $pipeline) {
+	static public function aggregate (array $pipeline) : array {
 		$cmd = new \MongoDB\Driver\Command([
 			'aggregate'=>static::_collection(),
 			'pipeline'=>$pipeline,
@@ -488,7 +488,7 @@ abstract class MongoModel {
 	 * @param array $qry Query to qualify document in collection (optional)
 	 * @return int Number of documents
 	 */
-	static public function count (?array $qry=null) {
+	static public function count (?array $qry=null) : int {
 
 		// Convert references in query.
 		$qry = static::_query($qry);
@@ -512,7 +512,7 @@ abstract class MongoModel {
 	 *
 	 * @param array $qry Query for qualifying documents
 	 */
-	static public function delete_all (mixed $qry) {
+	static public function delete_all (mixed $qry) : void {
 
 		if ($qry === true)
 			// Delete all documents in the collection
@@ -542,7 +542,7 @@ abstract class MongoModel {
 	 * @param array $qry Query for qualifying documents (optional)
 	 * @return mixed[] Array of distinct values
 	 */
-	static public function distinct (string $fld, ?array $qry=null) {
+	static public function distinct (string $fld, ?array $qry=null) : array {
 
 		// Convert references in query.
 		$qry = static::_query($qry);
@@ -563,7 +563,7 @@ abstract class MongoModel {
 	 * @param string $id Id value
 	 * @return MongoModel Document object
 	 */
-	static public function find (string $id) {
+	static public function find (string $id) : MongoModel {
 
 		// Query the document and get cursor.
 		$qry = new \MongoDB\Driver\Query([ '_id'=>new \MongoDB\BSON\ObjectId($id) ]);
@@ -599,7 +599,7 @@ abstract class MongoModel {
 	 * @param mixed $prj Projection properties (optional)
 	 * @return MongoModel|null Document object or null
 	 */
-	static public function find_one (?array $qry=null, mixed $srt=null, ?int $skp=null, mixed $prj=null) {
+	static public function find_one (?array $qry=null, mixed $srt=null, ?int $skp=null, mixed $prj=null) : ?array {
 		$objs = static::find_all($qry, $srt, 1, $skp, $prj);
 		return count($objs) ? $objs[0] : null;
 	}
@@ -640,7 +640,7 @@ abstract class MongoModel {
 	 * @param mixed $prj Projection properties (optional)
 	 * @return MongoModel[] Array of document objects
 	 */
-	static public function find_all (?array $qry=null, mixed $srt=null, ?int $lim=null, ? int $skp=null, mixed $prj=null) {
+	static public function find_all (?array $qry=null, mixed $srt=null, ?int $lim=null, ? int $skp=null, mixed $prj=null) : array {
 
 		// Convert references in query.
 		$qry = static::_query($qry);
@@ -717,7 +717,7 @@ abstract class MongoModel {
 
 	// Helper method to initialize properties from an associative array.
 	/** @ignore */
-	private function _init ($doc=[]) {
+	private function _init ($doc=[]) : void {
 
 		// Set object id.
 		$this->_id = isset($doc['_id']) ? $doc['_id'] : null;
@@ -735,7 +735,7 @@ abstract class MongoModel {
 
 	// Helper function to determine the collection name
 	/** @ignore */
-	static private function _collection () {
+	static private function _collection () : string {
 		// If collection is not defined in the derived class, determine
 		//	collection name based on the class name. Inserts underscore before
 		//	all uppercase characters, except if first character, then
@@ -747,12 +747,12 @@ abstract class MongoModel {
 
 	// Helper function to return the database object
 	/** @ignore */
-	static private function _database ()
+	static private function _database () : string
 		{ return Mongo::_db(static::$database); }
 
 	// Helper function to preprocess queries
 	/** @ignore */
-	static private function _query (?array $qry) {
+	static private function _query (?array $qry) : array {
 
 		// Ensure query is given as an array or as null.
 		if (!$qry) $qry = [];

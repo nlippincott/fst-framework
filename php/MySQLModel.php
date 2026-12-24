@@ -137,10 +137,10 @@ abstract class MySQLModel {
 	}
 
 	// Magic method to define functions for retrieval of objects of another
-	// derived class that refernce this class. Optional arguments to the
+	// derived class that reference this class. Optional arguments to the
 	// function are the WHERE clause, the ORDER BY clause, and columns.
 	/** @ignore */
-	public function __call (string $fcn, array $args) {
+	public function __call (string $fcn, array $args) : array {
 		if (!array_key_exists($fcn, static::$referenced_by))
 			throw new UsageException("Call to undefined method: $fcn");
 
@@ -196,7 +196,7 @@ abstract class MySQLModel {
 	// If the property has a getter (method "get_" followed by a property
 	// name, that function is called to retrieve the property.
 	/** @ignore */
-	public function __get (string $fld) {
+	public function __get (string $fld) : mixed {
 
 		// May get primary key value via _id. Note that this is the primary
 		// key value on the saved record. If a new record and primary key
@@ -259,7 +259,7 @@ abstract class MySQLModel {
 	// exists and has non-null return value
 	// TODO: Should this consider referenced documents? Possible is set if foreign key is set?
 	/** @ignore */
-	public function __isset (string $fld) {
+	public function __isset (string $fld) : bool {
 		if ($fld == '_id')
 			return isset($this->__id);
 		if (method_exists($this, "get_$fld"))
@@ -273,7 +273,7 @@ abstract class MySQLModel {
 	// When setting referenced objects, the object being assigned must be
 	// of the designated referenced class, else an exception is thrown.
 	/** @ignore */
-	public function __set (string $fld, mixed $val) {
+	public function __set (string $fld, mixed $val) : void {
 
 		// If the field being assigned is a referenced field, value must be
 		// a document object of the appropriate type, a foreign key value,
@@ -306,7 +306,7 @@ abstract class MySQLModel {
 		if (method_exists($this, "set_$fld")) {
 			$this->{"set_$fld"}($val);
 			// TODO: This could potentially fail if not a DB field and no getter
-			return $this->$fld;
+			return;
 		}
 
 		// Ensure field name is valid
@@ -314,11 +314,11 @@ abstract class MySQLModel {
 			throw new UsageException('Invalid assignment to ' . static::_table() . ".$fld, no such field");
 
 		// Assign the property
-		return $this->__rec[$fld] = $val;
+		return;
 	}
 
 	/** @ignore */
-	static public function __callStatic (string $fcn, array $args) {
+	static public function __callStatic (string $fcn, array $args) : MySQLModel|array|int|null {
 		// Implements 'find_by_*', 'find_all_by_*', and 'count_by_*' static
 		// methods.
 
@@ -363,7 +363,7 @@ abstract class MySQLModel {
 	 * All properties for this object are left intact. Any attempt to save
 	 * this object after deletion will result in an attempted insert.
 	 */
-	public function delete () {
+	public function delete () : void {
 		MySQL::query([ 'delete from `' . static::_table() . '` ' . 'where `' . static::$key . '`=?', $this->__id ], static::$database);
 		// Leave all object properties intact, but clear the protected
 		// primary key value (indicating a new record).
@@ -399,7 +399,7 @@ abstract class MySQLModel {
 	 * leading underscore are ignored. If any properties do not correspond to
 	 * valid columns names, a DatabaseException exception is thrown.
 	 */
-	public function save () {
+	public function save () : void {
 
 		// Check for read-only document.
 		if ($this->__readonly)
@@ -463,7 +463,7 @@ abstract class MySQLModel {
 	 *
 	 * @param mixed $properties Associative array or object of key/value pairs
 	 */
-	public function set (mixed $properties) {
+	public function set (mixed $properties) : void {
 
 		if (!is_array($properties) && !is_object($properties))
 			throw new UsageException('Argument to MySQL::set must be array or object');
@@ -471,7 +471,7 @@ abstract class MySQLModel {
 		foreach (is_object($properties) ? get_object_vars($properties) : $properties as $k=>$v)
 			if (preg_match('/^[a-z]\w*$/i', $k))
 				$this->$k = $v;
-}
+	}
 
 	/**
 	 * Pre-process database fields before write.
@@ -495,7 +495,7 @@ abstract class MySQLModel {
 	 * @param mixed $whr WHERE query clause as string or array (optional)
 	 * @return int Number of records
 	 */
-	static public function count (mixed $whr=null) {
+	static public function count (mixed $whr=null) : int {
 		$sql = 'select count(*) as cnt from `' . static::_table() . '`';
 		$args = false;
 		if ($whr) {
@@ -524,7 +524,7 @@ abstract class MySQLModel {
 	 * @param mixed $whr WHERE query clause as string or array (optional)
 	 * @return mixed[] Array of distinct values for the given field
 	 */
-	static public function distinct (string $fld, mixed $whr=null) {
+	static public function distinct (string $fld, mixed $whr=null) : array {
 
 		// Build the SELECT statement
 		$sql = 'select distinct `' . $fld . '` from `' . static::_table() . '`';
@@ -560,7 +560,7 @@ abstract class MySQLModel {
 	 * @param mixed $id Primary key value
 	 * @return MySQLModel Object of the called class
 	 */
-	static public function find (mixed $id) {
+	static public function find (mixed $id) : MySQLMOdel {
 		$doc = static::find_one([ '`' . static::$key . '`=?', $id ]);
 		if (!$doc)
 			throw new NotFoundException(static::_table() . '.' . static::$key . "=$id");
@@ -589,7 +589,7 @@ abstract class MySQLModel {
 	 * @param string $cols Columns to be included (optional)
 	 * @return MySQLModel|null Object of called class, or null
 	 */
-	static public function find_one (mixed $whr, ?string $srt=null, ?int $skp=null, ?string $cols=null) {
+	static public function find_one (mixed $whr, ?string $srt=null, ?int $skp=null, ?string $cols=null) : ?MySQLModel {
 		$objs = static::find_all($whr, $srt, 1, $skp, $cols);
 		return count($objs) ? $objs[0] : null;
 	}
@@ -612,7 +612,7 @@ abstract class MySQLModel {
 	 * @param string $cols Columns to be included (optional)
 	 * @return MySQLModel[] Array of objects represeting requested records
 	 */
-	static public function find_all (mixed $whr=null, ?string $srt=null, ?int $lim=null, ?int $skp=null, ?string $cols=null) {
+	static public function find_all (mixed $whr=null, ?string $srt=null, ?int $lim=null, ?int $skp=null, ?string $cols=null) : array {
 
 		// Columns to be retrieved
 		$cols = $cols === null ? '*' : implode(',', array_map(function (string $c) { return '`' . trim($c) . '`'; }, explode(',', $cols)));
@@ -673,7 +673,7 @@ abstract class MySQLModel {
 	 *
 	 * @param mixed $sql An SQL query
 	 */
-	static public function find_where_in (mixed $sql) {
+	static public function find_where_in (mixed $sql) : array {
 		$where = is_array($sql) ? $sql : [ $sql ];
 		$where[0] = '`' . static::$key . '` in (' . $where[0] . ')';
 		return static::find_all($where);
@@ -681,7 +681,7 @@ abstract class MySQLModel {
 
 	// Helper function to return the table name
 	/** @ignore */
-	static private function _table () {
+	static private function _table () : string {
 		// If table is not defined in the derived class, determine table
 		// name based on the class name. Inserts underscore before all
 		// uppercase characters, except if first character, then convert

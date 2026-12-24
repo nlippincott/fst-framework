@@ -51,7 +51,7 @@ class Framework {
 	/** FST copyright dates */
 	const VERSION_COPYRIGHT = '2004-26';
 	/** FST version release date */
-	const VERSION_RELEASE = '2026-12-22';
+	const VERSION_RELEASE = '2026-12-24';
 
 	// Minimum PHP version required
 	/** @ignore */
@@ -79,7 +79,7 @@ class Framework {
 	 *
 	 * @return string Controller action
 	 */
-	public static function action () { return self::$_action; }
+	public static function action () : string { return self::$_action; }
 
 	/**
 	 * Get controller argument by index.
@@ -93,7 +93,7 @@ class Framework {
 	 * @param int $idx Zero-based index
 	 * @return string Controller argument value
 	 */
-	public static function arg (int $idx) {
+	public static function arg (int $idx) : string {
 		return isset(self::$_argv[$idx]) ? self::$_argv[$idx] : '';
 	}
 
@@ -102,7 +102,7 @@ class Framework {
 	 *
 	 * @return int Number of controller arguments
 	 */
-	public static function argc () { return count(self::$_argv); }
+	public static function argc () : int { return count(self::$_argv); }
 
 	/**
 	 * Get controller argument string.
@@ -118,7 +118,7 @@ class Framework {
 	 *
 	 * @return string Argument URI (relative to application root)
 	 */
-	public static function args () { return implode('/', self::$_argv); }
+	public static function args () : string { return implode('/', self::$_argv); }
 
 	/**
 	 * Get controller argument array.
@@ -128,7 +128,7 @@ class Framework {
 	 *
 	 * @return string[] Controller arguments
 	 */
-	public static function argv () { return self::$_argv; }
+	public static function argv () : array { return self::$_argv; }
 
 	/**
 	 * Get (or set) framework configuration option.
@@ -144,7 +144,7 @@ class Framework {
 	 * @param mixed $value Set value for option (optional)
 	 * @return mixed Option value
 	 */
-	public static function config (string $opt, mixed $value=null) {
+	public static function config (string $opt, mixed $value=null) : array|string|null {
 		if (isset($value))
 			self::$_cfg[$opt] = $value;
 		return isset(self::$_cfg[$opt]) ? self::$_cfg[$opt] : null;
@@ -162,7 +162,7 @@ class Framework {
 	 * 
 	 * @param string $fname File name
 	 */
-	public static function content (string $fname) {
+	public static function content (string $fname) : void {
 		extract(get_object_vars(self::ctrl()));
 		require $fname;
 	}
@@ -176,7 +176,7 @@ class Framework {
 	 * 
 	 * @return object Current Controller object
 	 */
-	public static function ctrl () : object { return self::$_ctrl; }
+	public static function ctrl () : Controller { return self::$_ctrl; }
 
 	/**
 	 * Get controller name.
@@ -188,7 +188,7 @@ class Framework {
 	 *
 	 * @return string Current controller name
 	 */
-	public static function ctrlname () { return self::$_ctrlname; }
+	public static function ctrlname () : string { return self::$_ctrlname; }
 
 	/**
 	 * Get environment variable value.
@@ -203,7 +203,7 @@ class Framework {
 	 * @param string $var Environment variable name (optional)
 	 * @return string|string[] Environment variable value
 	 */
-	public static function env (?string $var=null) {
+	public static function env (?string $var=null) : array|string|null {
 		return $var ? (isset(self::$_env[$var]) ? self::$_env[$var] : null) : self::$_env;
 	}
 
@@ -214,7 +214,7 @@ class Framework {
 	//	find the first occurrence of a source file that is not part of the
 	//	FST system directory (or the same directory as this source file).
 	/** @ignore */
-	public static function error (string $msg) {
+	public static function error (string $msg) : void {
 		if (self::config('debug')) {
 			$fstdir = dirname(__FILE__);
 			foreach (debug_backtrace() as $trace) {
@@ -239,7 +239,7 @@ class Framework {
 	 * If file "404.php" exists in the app directory, that file is
 	 * used as the error page. Otherwise, a default FST error page is used.
 	 */
-	public static function header_404 () {
+	public static function header_404 () : void {
 		http_response_code(404);
 		if (!file_exists($fname = self::config('app') . '/404.php'))
 			$fname = __DIR__ . '/fst-404.php';		
@@ -256,7 +256,7 @@ class Framework {
 	 * 
 	 * @param string $fname File name
 	 */
-	public static function send_static (string $fname) {
+	public static function send_static (string $fname) : void {
 
 		if (!file_exists($fname))
 			throw new UsageException("File not found: $fname");
@@ -317,7 +317,7 @@ class Framework {
 	 * @param string $uri Relative URI
 	 * @return string Absolute URI
 	 */
-	public static function uri (?string $uri=null) {
+	public static function uri (?string $uri=null) : string {
 		if (!$uri)
 			return self::config('root');
 		return preg_match('"^(\w+:|/|\?|#)"', $uri) ? $uri : self::config('root') . $uri;
@@ -352,7 +352,7 @@ class Framework {
 	 *
 	 * @param array $cfg Configuration settings
 	 */
-	public static function init (array $cfg = []) {
+	public static function init (array $cfg = []) : void {
 
 		// Ensure PHP version 8.0 or higher
 		if (!version_compare(PHP_VERSION, self::VERSION_PHP_MIN, '>='))
@@ -439,7 +439,7 @@ class Framework {
 	 * @param array $attr Attribute name/value pairs
 	 * @return string HTML-formatted attribute string
 	 */
-	public static function attr (array $attr) {
+	public static function attr (array $attr) : string {
 		$str = '';
 		foreach ($attr as $k=>$v)
 			$str .= ' ' . $k . '="' . htmlspecialchars($v) . '"';
@@ -637,14 +637,14 @@ class Framework {
 	protected XMLParser $parser;
 
 	/** @ignore */
-	protected $stack = []; // Parser element stack
+	protected array $stack = []; // Parser element stack
 	/** @ignore */
-	protected $head = false; // HEAD element encountered
+	protected bool $head = false; // HEAD element encountered
 	/** @ignore */
-	protected $body = false; // BODY element encountered
+	protected bool $body = false; // BODY element encountered
 
 	/** @ignore */
-	protected function generate_page () {
+	protected function generate_page () : void {
 
 		// Get the template.
 		$fname = self::config('template') . '/' . self::ctrl()->template;
@@ -712,7 +712,7 @@ class Framework {
 	}
 
 	/** @ignore */
-	protected function data (XMLParser $p, string $data) {
+	protected function data (XMLParser $p, string $data) : void {
 		$tag = end($this->stack);
 		switch ($tag) {
 			case 'h1':
@@ -733,7 +733,7 @@ class Framework {
 	}
 
 	/** @ignore */
-	protected function element (XMLParser $p, string $tag, array $attr) {
+	protected function element (XMLParser $p, string $tag, array $attr) : void {
 
 		if (!count($this->stack) && $tag != 'html')
 			throw new TagException($tag);
@@ -1044,7 +1044,7 @@ class Framework {
 	}
 
 	/** @ignore */
-	protected function element_end (XMLParser $p, string $tag) {
+	protected function element_end (XMLParser $p, string $tag) : void {
 		switch ($tag) {
 
 		case 'html':
@@ -1080,7 +1080,7 @@ class Framework {
 	}
 
 	/** @ignore */
-	protected function copyright () {
+	protected function copyright () : void {
 		print "<!--\n";
 		print "  Generated by FST Application Framework\n\n";
 		print '  FST Application Framework, Ver. ' . self::VERSION . ' (' . self::VERSION_RELEASE . ')' . "\n";

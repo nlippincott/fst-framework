@@ -66,16 +66,17 @@ abstract class Controller {
 	 * This is called by the framework to initialize the controller after
 	 * its instantiation. Derived classes must override this method.
 	 */
-	abstract public function init ();
+	abstract public function init () : void;
 
 	/**
 	 * Get the controller action.
 	 *
 	 * The action is passed on the URI as the first $_GET argument name.
+	 * If no $_GET arguments, returns an empty string.
 	 *
-	 * @return string Action name, or false if none defined
+	 * @return string Action name
 	 */
-	final protected function action () { return Framework::action(); }
+	final protected function action () : string { return Framework::action(); }
 
 	/**
 	 * Get positional controller argument.
@@ -83,13 +84,14 @@ abstract class Controller {
 	 * Controller arguments are passed in the URI, preceeding $_GET arguments
 	 * if any are defined. Controller arguments are separated by slashes.
 	 * If the framework configuration parameter 'shift' is set, this vector
-	 * is adjusted accordingly.
+	 * is adjusted accordingly. If there is no argument at the given index,
+	 * an empty string is returned.
 	 *
 	 * @todo Fix the description, not correct for position argument
 	 * @param int $idx Index of the controller argument
-	 * @return string Argument value, or null if no argument
+	 * @return string Argument value
 	 */
-	final protected function arg (int $idx) { return Framework::arg($idx); }
+	final protected function arg (int $idx) : string { return Framework::arg($idx); }
 
 	/**
 	 * @brief Get controller argument string.
@@ -97,9 +99,9 @@ abstract class Controller {
 	 * The controller argument string is the path portion of the URI
 	 * without the leading slash, and compensated for shifting.
 	 *
-	 * @return string Argument value
+	 * @return string Argument string value
 	 */
-	final protected function args () { return Framework::args(); }
+	final protected function args () : string { return Framework::args(); }
 
 	/**
 	 * Get controller argument vector.
@@ -110,7 +112,7 @@ abstract class Controller {
 	 * 
 	 * @return string[] Array of controller argument strings
 	 */
-	final protected function argv () { return Framework::argv(); }
+	final protected function argv () : array { return Framework::argv(); }
 
 	/**
 	 * Register a callable method
@@ -121,7 +123,7 @@ abstract class Controller {
 	 * @param string $name The callable name on the client side
 	 * @param string $fcn The Controller method name, defaults to $name
 	 */
-	final public function callable (string $name, ?string $fcn = null) {
+	final public function callable (string $name, ?string $fcn = null) : void {
 		if ($fcn === null)
 			$fcn = $name;
 		if (!method_exists($this, $fcn))
@@ -134,7 +136,7 @@ abstract class Controller {
 	 * 
 	 * @return string Name of the current controller
 	 */
-	final public function ctrl () { return Framework::ctrlname(); }
+	final public function ctrl () : string { return Framework::ctrlname(); }
 
 	/**
 	 * Creates a form and registers it for use with the form handler.
@@ -149,9 +151,8 @@ abstract class Controller {
 	 * @param string $name Form handler name
 	 * @param string $id Form ID
 	 * @param string $class Form class
-	 * @return Form The Form object
 	 */
-	final protected function form (string $name, ?string $id=null, string $class='FST\Form') {
+	final protected function form (string $name, ?string $id=null, string $class='FST\Form') : void {
 
 		if (!preg_match('/^[a-z]\w*$/i', $name))
 			throw new UsageException("Invalid form name: $name");
@@ -169,57 +170,7 @@ abstract class Controller {
 		$method = "form_$name";
 		if (method_exists($this, $method))
 			$this->$method($this->$id);
-
-		return $this->$id;
 	}
-
-	/**
-	 * Get the server's host name.
-	 * 
-	 * @deprecated This function is outdated and will be removed in a future version. Please use $_SERVER['SERVER_NAME'] or $_SERVER['HTTP_HOST'] instead.
-	 * @deprecated 6.1
-	 * @return string Host name
-	 */
-	#[\Deprecated(reason: "This function is outdated. Use \$_SERVER['SERVER_NAME'] or \$_SERVER['HTTP_HOST'] instead.")]
-	final protected function host () {
-		trigger_error('FST\Controller::host() is outdated. Use $_SERVER[\'SERVER_NAME\'] or $_SERVER[\'HTTP_HOST\'] instead.', E_USER_DEPRECATED);
-		return $_SERVER['SERVER_NAME'];
-	}
-
-	/**
-	 * Test if controller running as an Ajax call.
-	 * 
-	 * As of FST version 6.2, all POST requests are assumed to be Ajax
-	 * requests. As such, this function simply checks REQUEST_TYPE.
-	 * 
-	 * @deprecated This function is outdated and will be removed in version 7.0.
-	 * @deprecated 6.2
-	 * @return bool Is running as Ajax flag
-	 */
-	#[\Deprecated(reason: "This function is outdated and will be removed in version 7.0.")]
-	final protected function is_ajax () { return $_SERVER['REQUEST_METHOD'] == 'POST'; }
-
-	/**
-	 * Test if controller is processing (non-Ajax) POST data.
-	 * 
-	 * @deprecated This function is outdated and will be removed in a future version. As of FST 6.2 non-Ajax POST requests are not supported.
-	 * @deprecated 6.2
-	 * @return bool Is processing POST data flag (always returns false)
-	 */
-	final protected function is_post () { return false; }
-
-	/**
-	 * Test if running on the SSL port.
-	 * 
-	 * @deprecated This function is outdated and will be removed in version 7.0.
-	 * @deprecated 6.2
-	 * @return bool Is running on port 443 (standard SSL port) flag
-	 * 
-	 * @deprecated
-	 */
-	#[\Deprecated(reason: "This function is outdated and will be removed in version 7.0.")]
-	final protected function is_ssl ()
-		{ return $_SERVER['SERVER_PORT'] == 443; }
 
 	/**
 	 * Exit with a 404 Not Found header.
@@ -229,7 +180,7 @@ abstract class Controller {
 	 * resource requested was not found. The end user will experience
 	 * a 404 error, and no output from the application.
 	 */
-	protected function notfound () { Framework::header_404(); }
+	protected function notfound () : void { Framework::header_404(); }
 
 	/**
 	 * Redirect to another controller or web page.
@@ -240,35 +191,23 @@ abstract class Controller {
 	 *
 	 * The controller exits immediately after sending the header.
 	 *
-	 * If an Ajax call, no redirection is done (as that is the responsibility
-	 * of the client-side code). The controller, however, still exits.
+	 * This function throws an error if called when the request method is
+	 * other than GET.
 	 * 
 	 * @param string $uri Controller argument string or URI
 	 */
-	protected function redirect (string $uri='')
-	{
-		if (!$this->is_ajax())
-			header('Location: ' . Framework::uri($uri));
-		exit;
+	protected function redirect (string $uri='') : void {
+		$method = $_SERVER['REQUEST_METHOD'];
+		if ($method != 'GET')
+			throw new UsageException("Cannot redirect for request method $method.");
+		header('Location: ' . Framework::uri($uri));
 	}
-
-	/**
-	 * Reloads the current controller.
-	 *
-	 * Issues a redirect to reload the current controller. The controller
-	 * is reloaded with its current arguments, but without any GET or POST
-	 * data.
-	 *
-	 * Note that if an Ajax call is in progress, the controller exits upon
-	 * calling this function (as is the behavior of redirect).
-	 */
-	protected function reload () { $this->redirect($this->args()); }
 
 	// Invoke the Call handler specified by the callable name (final).
 	// This is called by the framework when the controller is instantiated
 	// as a result of a client-side action (either by fst.call() or
 	// fst.content() in fst.js, or a form submission).
-	final public function _invoke_call_handler () {
+	final public function _invoke_call_handler () : void {
 
 		// Get client-side callable name
 		$name = $this->action();
@@ -295,7 +234,7 @@ abstract class Controller {
 	// This is called by the framework just prior to rendering content in
 	// a template. This may be called in page generation or Ajax context.
 	/** @ignore */
-	final public function _invoke_content_preprocessor ($content=null) {
+	final public function _invoke_content_preprocessor ($content=null) : ?string {
 		$method = $content ? "content_$content" : 'content';
 		return method_exists($this, $method) ? $this->$method() : null;
 	}
@@ -305,7 +244,7 @@ abstract class Controller {
 	// This is called by the framework when a form is submitted via Ajax with
 	// "_form" as its action.
 	/** @ignore */
-	final public function _invoke_form_handler () {
+	final public function _invoke_form_handler () : array {
 
 		// Get name of form handler
 		$name = $_GET['_form'];
@@ -353,7 +292,7 @@ abstract class Controller {
 	// This is called by the framework just prior to generating a page. This
 	// will only be called in page generation context.
 	/** @ignore */
-	final public function _invoke_page_preprocessor () {
+	final public function _invoke_page_preprocessor () : void {
 		$preprocessor = method_exists($this, 'page') ? 'page' : null;
 		if ($preprocessor)
 			$this->$preprocessor();
@@ -361,7 +300,7 @@ abstract class Controller {
 
 	// Built-in callable for producing dynamic content (final).
 	/** @ignore */
-	final public function _content () {
+	final public function _content () : string {
 
 		// Get name of content area
 		$name = $this->data->_content ?? null;
@@ -396,5 +335,5 @@ abstract class Controller {
 
 	// Built-in callable for processing registered forms (final).
 	/** @ignore */
-	final public function _form () { return $this->_invoke_form_handler(); }
+	final public function _form () : array { return $this->_invoke_form_handler(); }
 }
