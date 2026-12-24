@@ -569,7 +569,6 @@ const fst = {
 				if (typeof name != 'string' || name === '')
 					throw new TypeError("fst.form.options(): 'name' must be a non-empty string");
 
-				// TODO: Should this also check for undefined?
 				if (options === null || typeof options != 'object' || Array.isArray(options))
 					throw new TypeError("fst.form.options(): 'options' must be an object");
 
@@ -718,7 +717,7 @@ const fst = {
 			),
 
 			/***********************************************************************
-			## fst.form.fname (Object obj) {#fst-form-fname}
+			## fst.form.form_name (Object obj) {#fst-form-form_name}
 
 			Return the name of the FST form containing the given object
 
@@ -728,12 +727,11 @@ const fst = {
 			element, then returns the name of the form. If no such form element it
 			found, returns null.
 			***********************************************************************/
-			// TODO: Could this be called just 'name'? Was 'fname' used due to a problem calling it 'name'?
-			fname: obj => {
+			form_name: obj => {
 
 				// Type check
 				if (!(obj instanceof Element))
-					throw new TypeError("fst.form.fname(): 'obj' must be a DOM element");
+					throw new TypeError("fst.form.form_name(): 'obj' must be a DOM element");
 
 				const frm = fst.form(obj);
 				if (!frm)
@@ -764,7 +762,7 @@ const fst = {
 
 	_form_options: form => {
 
-		const name = fst.form.fname(form);
+		const name = fst.form.form_name(form);
 		if (!name)
 			throw new TypeError('fst._form_options(): Invalid FST form');
 
