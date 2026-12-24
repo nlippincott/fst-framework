@@ -314,7 +314,7 @@ abstract class MySQLModel {
 			throw new UsageException('Invalid assignment to ' . static::_table() . ".$fld, no such field");
 
 		// Assign the property
-		return;
+		$this->__rec[$fld] = $val;
 	}
 
 	/** @ignore */
