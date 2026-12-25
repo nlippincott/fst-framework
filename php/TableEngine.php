@@ -218,7 +218,7 @@ abstract class TableEngine {
 	 * @param mixed $col One item from the columns array
 	 * @return string Class name(s) for cell
 	 */
-	protected function cell_class (string $row, string $col) : string { return ''; }
+	protected function cell_class (mixed $row, mixed $col) : string { return ''; }
 
 	/**
 	 * Get cell ID string.
