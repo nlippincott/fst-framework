@@ -599,7 +599,7 @@ abstract class MongoModel {
 	 * @param mixed $prj Projection properties (optional)
 	 * @return MongoModel|null Document object or null
 	 */
-	static public function find_one (?array $qry=null, mixed $srt=null, ?int $skp=null, mixed $prj=null) : ?array {
+	static public function find_one (?array $qry=null, mixed $srt=null, ?int $skp=null, mixed $prj=null) : ?MongoModel {
 		$objs = static::find_all($qry, $srt, 1, $skp, $prj);
 		return count($objs) ? $objs[0] : null;
 	}
