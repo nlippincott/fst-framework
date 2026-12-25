@@ -243,7 +243,7 @@ function _tag (string $tag, string $html, array $attr=[]) : string {
  * @param mixed $html HTML code for element content, or false for short tag
  * @param array $attr Associative array of attributes
  */
-function __tag (string $tag, array $html, array $attr=[]) : void {
+function __tag (string $tag, string $html, array $attr=[]) : void {
 	print _tag($tag, $html, $attr);
 }
 
