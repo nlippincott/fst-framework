@@ -25,7 +25,7 @@ namespace FST;
 abstract class TableEngine {
 
 	/** @ignore */
-	private $_key = null;
+	private mixed $_key = null;
 
 	/**
 	 * Returns rows for table generation.
@@ -36,7 +36,7 @@ abstract class TableEngine {
 	 *
 	 * @return mixed[] Array of row items
 	 */
-	abstract protected function rows ();
+	abstract protected function rows () : array;
 
 	/**
 	 * Return columns for table generation.
@@ -47,7 +47,7 @@ abstract class TableEngine {
 	 *
 	 * @return mixed[] Array of column items
 	 */
-	abstract protected function columns ();
+	abstract protected function columns () : array;
 
 	/**
 	 * Get content for cell at the given row and column.
@@ -60,7 +60,7 @@ abstract class TableEngine {
 	 * @param mixed $col One item from the columns array
 	 * @return string HTML code to serve as the contents of the cell
 	 */
-	abstract protected function cell ($row, $col);
+	abstract protected function cell (mixed $row, mixed $col) : string;
 
 	/**
 	 * Get table tag attributes.
@@ -72,7 +72,7 @@ abstract class TableEngine {
 	 * 
 	 * @return string[] Associative of attribute/value pairs
 	 */
-	protected function table_attr () { return []; }
+	protected function table_attr () : array { return []; }
 
 	/**
 	 * Get table class string.
@@ -82,7 +82,7 @@ abstract class TableEngine {
 	 *
 	 * @return string Class name(s) for table
 	 */
-	protected function table_class () { return ''; }
+	protected function table_class () : string { return ''; }
 
 	/**
 	 * Get table id string.
@@ -92,7 +92,7 @@ abstract class TableEngine {
 	 *
 	 * @return string ID for table
 	 */
-	protected function table_id () { return ''; }
+	protected function table_id () : string { return ''; }
 
 	/**
 	 * Get table caption.
@@ -102,7 +102,7 @@ abstract class TableEngine {
 	 *
 	 * @return string Caption
 	 */
-	protected function caption () { return ''; }
+	protected function caption () : string { return ''; }
 
 	/**
 	 * Get content for header cell.
@@ -113,7 +113,7 @@ abstract class TableEngine {
 	 * @param mixed $col One item from the columns array
 	 * @return string HTML code for the header cell content
 	 */
-	protected function head ($col) { return ''; }
+	protected function head (mixed $col) : string { return ''; }
 
 	/**
 	 * Get header cell attributes.
@@ -126,7 +126,7 @@ abstract class TableEngine {
 	 * @param mixed $col One item from the columns array
 	 * @return string[] Associative of attribute/value pairs
 	 */
-	protected function head_attr ($col) { return []; }
+	protected function head_attr (mixed $col) : array { return []; }
 
 	/**
 	 * Get header cell class string.
@@ -138,7 +138,7 @@ abstract class TableEngine {
 	 * @param mixed $col One item from the columns array
 	 * @return string Class name(s) for header cell
 	 */
-	protected function head_class ($col) { return ''; }
+	protected function head_class (mixed $col) : string { return ''; }
 
 	/**
 	 * Get column span value for header cell.
@@ -153,7 +153,7 @@ abstract class TableEngine {
 	 * @param mixed $col One item from the columns array
 	 * @return int Number >= 1 indicating number of columns to span
 	 */
-	protected function head_colspan ($col) { return 1; }
+	protected function head_colspan (mixed $col) : int { return 1; }
 
 	/**
 	 * Get column class string.
@@ -165,7 +165,7 @@ abstract class TableEngine {
 	 * @param mixed $col One item from the columns array
 	 * @return string Class name(s) for column
 	 */
-	protected function col_class ($col) { return ''; }
+	protected function col_class (mixed $col) : string { return ''; }
 
 	/**
 	 * Get row class string.
@@ -178,7 +178,7 @@ abstract class TableEngine {
 	 * @param mixed $row One item from the rows array
 	 * @return string Class name(s) for row
 	 */
-	protected function row_class ($row) { return ''; }
+	protected function row_class (mixed $row) : string { return ''; }
 
 	/**
 	 * Get row ID string.
@@ -190,7 +190,7 @@ abstract class TableEngine {
 	 * @param mixed $row One item from the rows array
 	 * @return string ID for row
 	 */
-	protected function row_id ($row) { return ''; }
+	protected function row_id (mixed $row) : string { return ''; }
 
 	/**
 	 * Get table cell attributes.
@@ -204,7 +204,7 @@ abstract class TableEngine {
 	 * @param mixed $col One item from the columns array
 	 * @return string[] Associative array of attribute/value pairs
 	 */
-	protected function cell_attr ($row, $col) { return []; }
+	protected function cell_attr (mixed $row, mixed $col) : array { return []; }
 
 	/**
 	 * Get cell class string.
@@ -218,7 +218,7 @@ abstract class TableEngine {
 	 * @param mixed $col One item from the columns array
 	 * @return string Class name(s) for cell
 	 */
-	protected function cell_class ($row, $col) { return ''; }
+	protected function cell_class (string $row, string $col) : string { return ''; }
 
 	/**
 	 * Get cell ID string.
@@ -231,7 +231,7 @@ abstract class TableEngine {
 	 * @param mixed $col One item from the columns array
 	 * @return string ID for cell
 	 */
-	protected function cell_id ($row, $col) { return ''; }
+	protected function cell_id (string $row, string $col) : string { return ''; }
 
 	/**
 	 * Get column span value for a cell.
@@ -247,7 +247,7 @@ abstract class TableEngine {
 	 * @param mixed $col One item from the columns array
 	 * @return int Number >= 1 indicating number of columns to span
 	 */
-	protected function cell_colspan ($row, $col) { return 1; }
+	protected function cell_colspan (string $row, string $col) : int { return 1; }
 
 	/**
 	 * Get content for footer cell.
@@ -258,7 +258,7 @@ abstract class TableEngine {
 	 * @param mixed $col One item from the columns array
 	 * @return string HTML code for the footer cell content
 	 */
-	protected function foot ($col) { return ''; }
+	protected function foot (mixed $col) : string { return ''; }
 
 	/**
 	 * Get footer cell attributes.
@@ -271,7 +271,7 @@ abstract class TableEngine {
 	 * @param mixed $col One item from the columns array
 	 * @return string[] Associative of attribute/value pairs
 	 */
-	protected function foot_attr ($col) { return []; }
+	protected function foot_attr (mixed $col) : array { return []; }
 
 	/**
 	 * Get footer cell class string.
@@ -283,7 +283,7 @@ abstract class TableEngine {
 	 * @param mixed $col One item from the columns array
 	 * @return string Class name(s) for footer cell
 	 */
-	protected function foot_class ($col) { return ''; }
+	protected function foot_class (mixed $col) : string { return ''; }
 
 	/**
 	 * Get column span value for footer cell.
@@ -298,7 +298,7 @@ abstract class TableEngine {
 	 * @param mixed $col One item from the columns array
 	 * @return int Number >= 1 indicating number of columns to span
 	 */
-	protected function foot_colspan ($col) { return 1; }
+	protected function foot_colspan (mixed $col) : int { return 1; }
 
 	/**
 	 * Get key value of rows array for current row.
@@ -308,14 +308,14 @@ abstract class TableEngine {
 	 *
 	 * @return mixed Key value
 	 */
-	final protected function key () { return $this->_key; }
+	final protected function key () : mixed { return $this->_key; }
 
 	/**
 	 * Generates the HTML code for the table
 	 *
 	 * @return string HTML code generated for table
 	 */
-	public function __toString () {
+	public function __toString () : string {
 
 		// Get row and column data
 		$rows = $this->rows();

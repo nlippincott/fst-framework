@@ -41,7 +41,7 @@ abstract class CalendarEngine extends TableEngine {
 	 * 
 	 * @param mixed $ym Month to be displayed in calendar
 	 */
-	public function __construct ($ym=false) {
+	public function __construct (?string $ym=null) {
 
 		// If $ym is an object, convert to string
 		if (is_object($ym)) {
@@ -80,7 +80,7 @@ abstract class CalendarEngine extends TableEngine {
 	 * @param string $dt Date
 	 * @return string Table cell content for the given date
 	 */
-	abstract protected function date ($dt);
+	abstract protected function date (string $dt) : string;
 
 	/**
 	 * Get cell class string.
@@ -97,7 +97,7 @@ abstract class CalendarEngine extends TableEngine {
 	 * @param string $dt Date in YYYY-MM-DD format
 	 * @return string Class name(s)
 	 */
-	protected function date_class ($dt) { return ''; }
+	protected function date_class (string $dt) : string { return ''; }
 
 	// Get contents of a table cell.
 	//
@@ -105,7 +105,7 @@ abstract class CalendarEngine extends TableEngine {
 	// 
 	// @return string Class name(s) for the date cell
 	/** @ignore */
-	final protected function cell ($row, $col) {
+	final protected function cell (mixed $row, mixed $col) : string {
 
 		// Determine date for current block
 		$dt = date('Y-m-d', strtotime($this->dt) + ($row * 7 + $col) * 24*60*60 + 3601);
@@ -119,7 +119,7 @@ abstract class CalendarEngine extends TableEngine {
 	//
 	// This method overrides Table::cell_class and is final.
 	/** @ignore */
-	final protected function cell_class ($row, $col) {
+	final protected function cell_class (mixed $row, mixed $col) : string {
 
 		// Determine date for current block
 		$dt = date('Y-m-d', strtotime($this->dt) + ($row * 7 + $col) * 24*60*60 + 3601);
@@ -142,7 +142,7 @@ abstract class CalendarEngine extends TableEngine {
 	//
 	// This method overrides Table::cell_colspan and is final.
 	/** @ignore */
-	final protected function cell_colspan ($row, $col) {
+	final protected function cell_colspan (mixed $row, mixed $col) : int {
 
 		// If showing outside dates, no column spanning needed
 		if ($this->show_outside())
@@ -173,19 +173,19 @@ abstract class CalendarEngine extends TableEngine {
 	//
 	// This method overrides Table::columns and is final.
 	/** @ignore */
-	final protected function columns () { return range(0, 6); }
+	final protected function columns () : array { return range(0, 6); }
 
 	// Get table rows.
 	//
 	// This method overrides Table::rows and is final.
 	/** @ignore */
-	final protected function rows () { return range(0, $this->weeks - 1); }
+	final protected function rows () : array { return range(0, $this->weeks - 1); }
 
 	// Get column header contents.
 	//
 	// This method overrides Table::head and is final.
 	/** @ignore */
-	final protected function head ($col) {
+	final protected function head (mixed $col) : string {
 
 		if ($this->show_month())
 			return $this->week_monday() ?
@@ -220,17 +220,19 @@ abstract class CalendarEngine extends TableEngine {
 		case 6: return 'Sat';
 		case 7: return 'Sun';
 		}
+
+		return '';
 	}
 
 	// Get column span for a header column.
 	//
 	// This method overrides Table::head_colspan and is final.
 	/** @ignore */
-	final protected function head_colspan ($day)
+	final protected function head_colspan (mixed $day) : int
 		{ return $this->show_month() ? 7 : 1; }
 
 	/**
-	 * Show month in calenar heading.
+	 * Show month in calendar heading.
 	 *
 	 * Derived classes may override this function to override its default
 	 * behavior. If this function returns true (which is the default),
@@ -241,7 +243,7 @@ abstract class CalendarEngine extends TableEngine {
 	 *
 	 * @return bool Show month flag
 	 */
-	protected function show_month () { return true; }
+	protected function show_month () : bool { return true; }
 
 	/**
 	 * Show dates outside the current month.
@@ -256,7 +258,7 @@ abstract class CalendarEngine extends TableEngine {
 	 *
 	 * @return bool Show outside dates flag
 	 */
-	protected function show_outside () { return false; }
+	protected function show_outside () : bool { return false; }
 
 	/**
 	 * Start weeks on Monday instead of Sunday.
@@ -268,5 +270,5 @@ abstract class CalendarEngine extends TableEngine {
 	 *
 	 * @return bool Start week on Monday flag
 	 */
-	protected function week_monday () { return false; }
+	protected function week_monday () : bool { return false; }
 }
