@@ -231,7 +231,7 @@ abstract class TableEngine {
 	 * @param mixed $col One item from the columns array
 	 * @return string ID for cell
 	 */
-	protected function cell_id (string $row, string $col) : string { return ''; }
+	protected function cell_id (mixed $row, mixed $col) : string { return ''; }
 
 	/**
 	 * Get column span value for a cell.
@@ -247,7 +247,7 @@ abstract class TableEngine {
 	 * @param mixed $col One item from the columns array
 	 * @return int Number >= 1 indicating number of columns to span
 	 */
-	protected function cell_colspan (string $row, string $col) : int { return 1; }
+	protected function cell_colspan (mixed $row, mixed $col) : int { return 1; }
 
 	/**
 	 * Get content for footer cell.
