@@ -371,7 +371,7 @@ abstract class MongoModel {
 	 * @param array $rec Associative array of field values from database
 	 * @return mixed[] Associative array of field values for the object model
 	 */
-	protected function read ($rec) : array { return $rec; }
+	protected function read (array $rec) : array { return $rec; }
 
 	/**
 	 * Save current document to database.
@@ -457,7 +457,7 @@ abstract class MongoModel {
 	 * @param array $rec Associative array of field values from the model
 	 * @return mixed[] Associative array of field values for the database
 	 */
-	protected function write ($rec) : array { return $rec; }
+	protected function write (array $rec) : array { return $rec; }
 
 	/**
 	 * Runs an aggregation against the collection.
