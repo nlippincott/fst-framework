@@ -29,18 +29,18 @@ namespace FST;
 class NameValueTable extends TableEngine {
 
 	/** @ignore */
-	protected $class;
+	protected string $class;
 	/** @ignore */
-	protected $header = [ 'name'=>'', 'value'=>'' ];
+	protected array $header = [ 'name'=>'', 'value'=>'' ];
 	/** @ignore */
-	protected $table_rows = [];
+	protected array $table_rows = [];
 
 	/**
 	 * Initialize the NameValueTable object
 	 * 
 	 * @param string $class Class name to be applied to HTML table
 	 */
-	public function __construct ($class='') { $this->class = $class; }
+	public function __construct (string $class='') { $this->class = $class; }
 
 	/**
 	 * Set table header cell values
@@ -48,7 +48,7 @@ class NameValueTable extends TableEngine {
 	 * @param string $name Header data for the name (first) column
 	 * @param string $value Header data for the value (second) column
 	 */
-	public function header ($name, $value)
+	public function header (string $name, string $value) : void
 		{ $this->header['name'] = $name; $this->header['value'] = $value; }
 
 	/**
@@ -58,23 +58,23 @@ class NameValueTable extends TableEngine {
 	 * @param string $value data for second (value) column
 	 * @param string $class Class name to be applied to the row
 	 */
-	public function row ($name, $value, $class='') {
+	public function row (string $name, string $value, string $class='') : void {
 		$this->table_rows[] = [ 'name'=>$name, 'value'=>$value, 'class'=>$class ];
 	}
 
 	/** @ignore */
-	protected function rows () { return $this->table_rows; }
+	protected function rows () : array { return $this->table_rows; }
 	/** @ignore */
-	protected function columns () { return [ 'name', 'value' ]; }
+	protected function columns () : array { return [ 'name', 'value' ]; }
 
 	/** @ignore */
-	protected function cell ($row, $col) { return $row[$col]; }
+	protected function cell ($row, $col) : string { return $row[$col]; }
 	/** @ignore */
-	protected function cell_class ($row, $col) { return $col; }
+	protected function cell_class ($row, $col) : string { return $col; }
 	/** @ignore */
-	protected function head ($col) { return $this->header[$col]; }
+	protected function head ($col) : string { return $this->header[$col]; }
 	/** @ignore */
-	protected function row_class ($row) { return $row['class']; }
+	protected function row_class ($row) : string { return $row['class']; }
 	/** @ignore */
-	protected function table_class () { return $this->class; }
+	protected function table_class () : string { return $this->class; }
 }
