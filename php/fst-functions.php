@@ -42,7 +42,9 @@
  * ```
  * @param string $s String to be printed
  */
-function __ ($s) { print _s($s); }
+function __ (string $s) : void {
+	print _s($s);
+}
 
 /**
  * Generate HTML A tag.
@@ -52,8 +54,9 @@ function __ ($s) { print _s($s); }
  * @param array $attr Associative array of attributes
  * @return string HTML A tag
  */
-function _a ($uri, $text, $attr=[])
-	{ return _a_html($uri, htmlspecialchars($text), $attr); }
+function _a (string $uri, string $text, array $attr=[]) : string {
+	return _a_html($uri, htmlspecialchars($text), $attr);
+}
 
 /**
  * Print HTML A tag.
@@ -62,7 +65,9 @@ function _a ($uri, $text, $attr=[])
  * @param string $text Text to serve as hyperlink
  * @param array $attr Associative array of attributes
  */
-function __a ($uri, $text, $attr=[]) { print _a($uri, $text, $attr); }
+function __a (string $uri, string $text, array $attr=[]) : void {
+	print _a($uri, $text, $attr);
+}
 
 /**
  * Generate HTML A tag with HTML content.
@@ -72,7 +77,7 @@ function __a ($uri, $text, $attr=[]) { print _a($uri, $text, $attr); }
  * @param array $attr Associative array of attributes
  * @return string HTML A tag
  */
-function _a_html ($uri, $html, $attr=[]) {
+function _a_html (string $uri, string $html, array $attr=[]) : string {
 	$attr['href'] = _uri($uri);
 	return _tag('a', $html, $attr);
 }
@@ -84,8 +89,9 @@ function _a_html ($uri, $html, $attr=[]) {
  * @param string $html HTML code to serve as hyperlink
  * @param array $attr Associative array of attributes
  */
-function __a_html ($uri, $html, $attr=[])
-	{ print _a_html($uri, $html, $attr); }
+function __a_html (string $uri, string $html, array $attr=[]) : void {
+	print _a_html($uri, $html, $attr);
+}
 
 /**
  * Generate HTML INPUT button.
@@ -95,8 +101,9 @@ function __a_html ($uri, $html, $attr=[])
  * @param array $attr Associative array of attributes
  * @return string HTML INPUT tag
  */
-function _button ($uri, $text, $attr=[])
-	{ return _button_html($uri, htmlspecialchars($text), $attr); }
+function _button (string $uri, string $text, array $attr=[]) : string {
+	return _button_html($uri, htmlspecialchars($text), $attr);
+}
 
 /**
  * Print HTML INPUT button.
@@ -105,8 +112,9 @@ function _button ($uri, $text, $attr=[])
  * @param string $text Text to appear on button
  * @param array $attr Associative array of attributes
  */
-function __button ($uri, $text, $attr=[])
-	{ print _button($uri, $text, $attr); }
+function __button (string $uri, string $text, array $attr=[]) : void {
+	print _button($uri, $text, $attr);
+}
 
 /**
  * Generate HTML BUTTON with HTML.
@@ -116,7 +124,7 @@ function __button ($uri, $text, $attr=[])
  * @param array $attr Associative array of attributes
  * @return string HTML BUTTON tag
  */
-function _button_html ($uri, $html, $attr=[]) {
+function _button_html (string $uri, string $html, array $attr=[]) : string {
 	return _tag('button', $html, array_merge([ 'type'=>'button', 'data-fst-href'=>_uri($uri), ], $attr));
 }
 
@@ -127,8 +135,9 @@ function _button_html ($uri, $html, $attr=[]) {
  * @param string $html Text to appear on button
  * @param array $attr Associative array of attributes
  */
-function __button_html ($uri, $html, $attr=[])
-	{ print _button_html($uri, $html, $attr); }
+function __button_html (string $uri, string $html, array $attr=[]) : void {
+	print _button_html($uri, $html, $attr);
+}
 
 /**
  * Generate HTML BUTTON with image.
@@ -139,8 +148,9 @@ function __button_html ($uri, $html, $attr=[])
  * @param array $attr Associative array of attributes
  * @return string HTML BUTTON tag
  */
-function _button_img ($uri, $src, $alt, $attr=[])
-	{ return _button_html($uri, _img($src, $alt), $attr); }
+function _button_img (string $uri, string $src, string $alt, array $attr=[]) : string {
+	return _button_html($uri, _img($src, $alt), $attr);
+}
 
 /**
  * Print HTML BUTTON with image.
@@ -150,24 +160,29 @@ function _button_img ($uri, $src, $alt, $attr=[])
  * @param string $alt Alternate text
  * @param array $attr Associative array of attributes
  */
-function __button_img ($uri, $src, $alt, $attr=[])
-	{ print _button_img($uri, $src, $alt, $attr); }
+function __button_img (string $uri, string $src, string $alt, array $attr=[]) : void {
+	print _button_img($uri, $src, $alt, $attr);
+}
 
 /**
  * Get the FST Controller object.
  *
  * This is a convenience function for returning current FST controller.
  * 
- * @return object The Controller object for the current request
+ * @return FST\Controller The Controller object for the current request
  */
-function _ctrl () : object { return FST\Framework::ctrl(); }
+function _ctrl () : FST\Controller {
+	return FST\Framework::ctrl();
+}
 
 /**
  * Get name of the current FST Controller.
  * 
  * @return string Controller name
  */
-function _ctrlname () { return FST\Framework::ctrl()->ctrl(); }
+function _ctrlname () : string {
+	return FST\Framework::ctrl()->ctrl();
+}
 
 /**
  * Get HTML IMG tag.
@@ -177,7 +192,7 @@ function _ctrlname () { return FST\Framework::ctrl()->ctrl(); }
  * @param array $attr Associative array of attributes
  * @return string HTML IMG tag
  */
-function _img ($uri, $alt, $attr=[]) {
+function _img (string $uri, string $alt, array $attr=[]) : string {
 	$attr['src'] = _uri($uri);
 	$attr['alt'] = $alt;
 	if (!isset($attr['title']))
@@ -192,7 +207,9 @@ function _img ($uri, $alt, $attr=[]) {
  * @param string $alt Alternate text
  * @param array $attr Associative array of attributes
  */
-function __img ($uri, $alt, $attr=[]) { print _img($uri, $alt, $attr); }
+function __img (string $uri, string $alt, array $attr=[]) : void {
+	print _img($uri, $alt, $attr);
+}
 
 /**
  * Convert string to HTML for printing.
@@ -203,7 +220,9 @@ function __img ($uri, $alt, $attr=[]) { print _img($uri, $alt, $attr); }
  * @param string $s String to be converted
  * @return string HTML-formatted string
  */
-function _s ($s) { return $s ? nl2br(htmlspecialchars($s)) : ''; }
+function _s (string $s) : string {
+	return $s ? nl2br(htmlspecialchars($s)) : '';
+}
 
 /**
  * Generate an HTML element.
@@ -213,7 +232,7 @@ function _s ($s) { return $s ? nl2br(htmlspecialchars($s)) : ''; }
  * @param array $attr Associative array of attributes
  * @return string HTML element
  */
-function _tag ($tag, $html, $attr=[]) {
+function _tag (string $tag, string $html, array $attr=[]) : string {
 	return "<$tag" . FST\Framework::attr($attr) . ($html === false ? ' />' : ">$html</$tag>");
 }
 
@@ -224,7 +243,9 @@ function _tag ($tag, $html, $attr=[]) {
  * @param mixed $html HTML code for element content, or false for short tag
  * @param array $attr Associative array of attributes
  */
-function __tag ($tag, $html, $attr=[]) { print _tag($tag, $html, $attr); }
+function __tag (string $tag, array $html, array $attr=[]) : void {
+	print _tag($tag, $html, $attr);
+}
 
 /**
  * Generate HTML from class derived from TableEngine.
@@ -252,7 +273,7 @@ function __tag ($tag, $html, $attr=[]) { print _tag($tag, $html, $attr); }
  * @param mixed $args Constructor argument or array of constructor arguments
  * @return string Return value from __toString method of given class
  */
-function _table ($classname, $args=[]) {
+function _table (string $classname, array $args=[]) : string {
 	if (!is_string($classname) || !class_exists($classname))
 		throw new FST\UsageException("Parameter 1 must be a class name");
 	if (!is_subclass_of($classname, '\FST\TableEngine'))
@@ -270,8 +291,9 @@ function _table ($classname, $args=[]) {
  * @param string $classname Class name
  * @param mixed $args Constructor argument or array of constructor arguments
  */
-function __table ($classname, $args=[])
-	{ print _table($classname, $args); }
+function __table (string $classname, array $args=[]) : void {
+	print _table($classname, $args);
+}
 
 /**
  * Get application URI given URI relative to root.
@@ -283,7 +305,9 @@ function __table ($classname, $args=[])
  * @param string $uri Relative (or absolute) URI
  * @return string Absolute URI
  */
-function _uri ($uri) { return FST\Framework::uri($uri); }
+function _uri (string $uri) : string {
+	return FST\Framework::uri($uri);
+}
 
 /**
  * Print application URI given URI relative to root.
@@ -292,4 +316,6 @@ function _uri ($uri) { return FST\Framework::uri($uri); }
  *
  * @param string $uri Relative URI
  */
-function __uri ($uri) { print _uri($uri); }
+function __uri (string $uri) : void {
+	print _uri($uri);
+}

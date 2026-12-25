@@ -24,7 +24,9 @@
  * @param mixed $value Set value for option (optional)
  * @return mixed Option value
  */
-function _config ($opt, $value=null) { return FST\Framework::config($opt, $value); }
+function _config (string $opt, mixed $value=null) : mixed {
+	return FST\Framework::config($opt, $value);
+}
 
 /**
  * Get environment variable value.
@@ -34,4 +36,6 @@ function _config ($opt, $value=null) { return FST\Framework::config($opt, $value
  * @param string $var Environment variable name, or null for all
  * @return string|string[] Environment variable value
  */
-function _env ($var=null) { return FST\Framework::env($var); }
+function _env (?string $var=null) : string|array {
+	return FST\Framework::env($var);
+}
