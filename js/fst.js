@@ -656,7 +656,12 @@ const fst = {
 
 				// Get error message area for the named field
 				// Note that the error message might not be found if form is not default FST form formatting
-				const err = frm.querySelector(`div[data-fst="form-controls-row"]:has([name="${CSS.escape(name)}"]) + div[data-fst="form-error"]`);
+				const err = frm.querySelector(
+					`div[data-fst="form-controls-row"]:has(
+						[name="${CSS.escape(name)}"],
+						[name="${CSS.escape(name + '[]')}"]
+					) + div[data-fst="form-error"]`
+				);
 
 				// Add message to message area, if found
 				if (err) {
