@@ -25,7 +25,7 @@ class FormHiddenControl extends FormInputControl {
 	 * @param string $name Control name ("name" attribute in HTML)
 	 * @param string $init Initialization value for control
 	 */
-	public function __construct ($form, $name, $init=null) {
+	public function __construct (Form $form, string $name, ?string $init=null) {
 		parent::__construct($form, $name);
 		$this->attr('data-fst', 'form-control-hidden');
 		$this->attr('type', 'hidden');

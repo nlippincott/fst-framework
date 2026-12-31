@@ -23,9 +23,9 @@ namespace FST;
 class FormLabel {
 
 	/// @cond
-	protected $control;
-	protected $html = false;
-	protected $label;
+	protected FormControl $control;
+	protected bool $html = false;
+	protected string $label;
 	/// @endcond
 
 	/**
@@ -41,7 +41,7 @@ class FormLabel {
 	 * @param string $label Label text
 	 * @param object $control FormControl object with which label is associated
 	 */
-	public function __construct ($label, $control) {
+	public function __construct (string $label, FormControl $control) {
 		$this->control = $control;
 		$this->label = $label;
 	}
@@ -51,7 +51,7 @@ class FormLabel {
 	 *
 	 * @return string HTML code
 	 */
-	public function __toString () {
+	public function __toString () : string {
 		$label = $this->html ? $this->label : htmlspecialchars($this->label);
 		return $this->control ? ('<label for="' . $this->control->id() . '">' . $label . '</label>') : ('<label>' . $label . '</label>');
 	}
@@ -66,7 +66,7 @@ class FormLabel {
 	 *
 	 * @return FormControl The FormControl object associated with this label (for chaining)
 	 */
-	public function html () {
+	public function html () : FormControl {
 		$this->html = true;
 		return $this->control;
 	}
@@ -76,5 +76,5 @@ class FormLabel {
 	 *
 	 * @return string Label text string
 	 */
-	public function label () { return $this->label; }
+	public function label () : string { return $this->label; }
 }

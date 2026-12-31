@@ -25,7 +25,7 @@ class FormPhoneControl extends FormTextControl {
 	 * @param string $name Control name ("name" attribute in HTML)
 	 * @param string $label Control label (or other value, see description)
 	 */
-	public function __construct ($form, $name, $label='') {
+	public function __construct (Form $form, string $name, string $label='') {
 		parent::__construct($form, $name, $label);
 		$this->attr('data-fst', 'form-control-phone');
 		$this->attr('type', 'tel');
@@ -41,7 +41,7 @@ class FormPhoneControl extends FormTextControl {
 	 *
 	 * @return string|null Phone number, digits only
 	 */
-	public function data () {
+	public function data () : ?string {
 		$data = parent::data();
 		return $data ? preg_replace('/\D/', '', $data) : $data;
 	}
@@ -57,9 +57,9 @@ class FormPhoneControl extends FormTextControl {
 	 * @param string $val Initial phone number value
 	 * @return FormPhoneControl This FormControl object
 	 */
-	public function init ($val) {
+	public function init (mixed $val) : FormPhoneControl {
 		if (preg_match('/^\d{10}$/', $val))
 			$val = '(' . substr($val, 0, 3) . ')' . substr($val, 3, 3) . '-' . substr($val, 6);
-		parent::init($val);
+		return parent::init($val);
 	}
 }

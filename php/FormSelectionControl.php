@@ -20,19 +20,19 @@ namespace FST;
 class FormSelectionControl extends FormControl {
 
 	/** @ignore */
-	private $options = [];
+	private array $options = [];
 	/** @ignore */
-	private $options_group = [];
+	private array $options_group = [];
 	/** @ignore */
-	private $prompt = null;
+	private ?string $prompt = null;
 	/** @ignore */
-	private $radio = false;
+	private bool $radio = false;
 	/** @ignore */
-	private $radio_glued = false;
+	private bool $radio_glued = false;
 	/** @ignore */
-	private $radio_group = false;
+	private ?string $radio_group = null;
 	/** @ignore */
-	private $value = '';
+	private string $value = '';
 
 	/**
 	 * Control constructor.
@@ -44,7 +44,7 @@ class FormSelectionControl extends FormControl {
 	 * @param string $name Control name ("name" attribute in HTML)
 	 * @param string $label Control label (or other value, see description)
 	 */
-	public function __construct ($form, $name, $label='') {
+	public function __construct (Form $form, string $name, string $label='') {
 		parent::__construct($form, $name, $label);
 		$this->attr('data-fst', 'form-control-selection');
 	}
@@ -54,7 +54,7 @@ class FormSelectionControl extends FormControl {
 	 *
 	 * @return string HTML code
 	 */
-	public function __toString () {
+	public function __toString () : string {
 
 		ob_start();
 
@@ -119,7 +119,7 @@ class FormSelectionControl extends FormControl {
 	 *
 	 * @return string Selected option value
 	 */
-	public function data () {
+	public function data () : ?string {
 		if ($this->radio && $this->radio_group)
 			return isset($_POST[$this->radio_group]) ? $_POST[$this->radio_group] : $this->nodata;
 		return parent::data();
@@ -131,7 +131,7 @@ class FormSelectionControl extends FormControl {
 	 * @param mixed $val Initial value
 	 * @return FormSelectionControl This FormControl object
 	 */
-	public function init ($val) { $this->value = $val; return $this; }
+	public function init (mixed $val) : FormSelectionControl { $this->value = $val; return $this; }
 
 	/**
 	 * Set available options for the control.
@@ -173,7 +173,7 @@ class FormSelectionControl extends FormControl {
 	 * @param string $group Title for options group (optional)
 	 * @return FormSelectionControl This FormControl object
 	 */
-	public function options ($opt, $assoc=null, $group=null) {
+	public function options (array $opt, ?bool $assoc=null, ?string $group=null) : FormSelectionControl {
 
 		if (!is_array($opt))
 			throw new UsageException('Parameter 1 is not an array');
@@ -238,7 +238,7 @@ class FormSelectionControl extends FormControl {
 	 * @param string $text Prompt text
 	 * @return FormSelectionControl This FormControl object
 	 */
-	public function prompt ($text) { $this->prompt = $text; return $this; }
+	public function prompt (string $text) : FormSelectionControl { $this->prompt = $text; return $this; }
 
 	/**
 	 * Set control to radio presentation.
@@ -251,7 +251,7 @@ class FormSelectionControl extends FormControl {
 	 * @param bool $glued Display-options-horizontally flag
 	 * @return FormSelectionControl This FormControl object
 	 */
-	public function radio ($glued=false)
+	public function radio (bool $glued=false) : FormSelectionControl
 		{ $this->radio = true; $this->radio_glued = $glued; return $this; }
 
 	/**
@@ -266,7 +266,7 @@ class FormSelectionControl extends FormControl {
 	 * @param string $name Radio group name
 	 * @return FormSelectionControl This FormControl object
 	 */
-	public function radiogroup ($name)
+	public function radiogroup (string $name) : FormSelectionControl
 		{ $this->radio_group = $name; return $this; }
 
 	/**
@@ -274,6 +274,6 @@ class FormSelectionControl extends FormControl {
 	 *
 	 * @return FormSelectionControl This FormControl object
 	 */
-	public function readonly ()
+	public function readonly () : FormSelectionControl
 		{ $this->attr('disabled', 'disabled'); return $this; }
 }

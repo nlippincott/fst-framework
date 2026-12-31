@@ -25,7 +25,7 @@ class FormURLControl extends FormTextControl {
 	 * @param string $name Control name ("name" attribute in HTML)
 	 * @param string $label Control label (or other value, see description)
 	 */
-	public function __construct ($form, $name, $label='URL') {
+	public function __construct (Form $form, string $name, string $label='URL') {
 		parent::__construct($form, $name, $label);
 		$this->attr('data-fst', 'form-control-url');
 		$this->attr('type', 'url');
@@ -40,6 +40,6 @@ class FormURLControl extends FormTextControl {
 	 *
 	 * @return FormURLControl This FormControl object
 	 */
-	public function text () { $this->attr('type', 'text'); return $this; }
+	public function text () : FormURLControl { $this->attr('type', 'text'); return $this; }
 }
 

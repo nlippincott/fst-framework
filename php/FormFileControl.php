@@ -16,15 +16,15 @@ namespace FST;
 class FormFileControl extends FormInputControl {
 
 	/** @ignore */
-	protected $data = null;
+	protected FormFileUpload|array|null $data = null;
 	/** @ignore */
-	protected $ext = null;
+	protected ?array $ext = null;
 	/** @ignore */
-	protected $extmsg;
+	protected string $extmsg;
 	/** @ignore */
-	protected $files = [];
+	protected array $files = [];
 	/** @ignore */
-	protected $multiple = false;
+	protected bool $multiple = false;
 
 	/**
 	 * Control constructor.
@@ -36,7 +36,7 @@ class FormFileControl extends FormInputControl {
 	 * @param string $name Control name ("name" attribute in HTML)
 	 * @param string $label Control label (or other value, see description)
 	 */
-	public function __construct ($form, $name, $label='') {
+	public function __construct (Form $form, string $name, string $label='') {
 		parent::__construct($form, $name, $label);
 		$this->attr('data-fst', 'form-control-file');
 		$this->attr('type', 'file');
@@ -71,7 +71,7 @@ class FormFileControl extends FormInputControl {
 	 *
 	 * @return string HTML code for input tag
 	 */
-	public function __toString () {
+	public function __toString () : string {
 		if (!$this->multiple)
 			return parent::__toString();
 		$attr = $this->attr;
@@ -95,7 +95,7 @@ class FormFileControl extends FormInputControl {
 	 * @param string $type Class name for returned object(s)
 	 * @retval mixed See description
 	 */
-	public function data ($type='\FST\FormFileUpload') {
+	public function data (string $type='\FST\FormFileUpload') : FormFileUpload|array|null {
 
 		if (isset($this->data))
 			return $this->data;
@@ -108,7 +108,7 @@ class FormFileControl extends FormInputControl {
 		}
 		else
 			// For single file control, return upload object or false.
-			$this->data = count($this->files) ? new $type($this->files[0]) : false;
+			$this->data = count($this->files) ? new $type($this->files[0]) : null;
 
 		return $this->data;
 	}
@@ -118,7 +118,7 @@ class FormFileControl extends FormInputControl {
 	 *
 	 * @return string|false Error message string, or false if no error
 	 */
-	public function error () {
+	public function error () : ?string {
 
 		// If no file uploaded, error only if file upload is required.
 		if ($this->is_required() && !count($this->files))
@@ -144,10 +144,10 @@ class FormFileControl extends FormInputControl {
 		// Check for valid extension.
 		if (isset($this->ext))
 			foreach ($this->files as $f)
-				if (array_search(strtolower(pathinfo($f['name'], PATHINFO_EXTENSION)), $this->ext) === false)
+				if (array_search(strtolower(pathinfo($f['name'], PATHINFO_EXTENSION)), $this->ext) === null)
 					return $this->extmsg;
 
-		return false;
+		return null;
 	}
 
 	/**
@@ -157,7 +157,7 @@ class FormFileControl extends FormInputControl {
 	 *
 	 * @return FormFileControl This FormFile object
 	 */
-	public function multiple () {
+	public function multiple () : FormFileControl {
 		$this->attr('multiple', 'multiple');
 		$this->multiple = true;
 		return $this;
@@ -175,10 +175,10 @@ class FormFileControl extends FormInputControl {
 	 * @param string $extmsg Error message if upload extension does not match
 	 * @return FormFileControl This FormControl object
 	 */
-	public function type ($ext, $extmsg=false) {
+	public function type (string $ext, ?string $extmsg=null) {
 		$this->attr('data-fst-type', $ext);
 		$this->ext = explode(',', strtolower($ext));
-		$this->extmsg = $extmsg;
+		$this->extmsg = $extmsg; // TODO: Appropriate for this to be null?
 		$this->attr('accept', implode(',', array_map(function ($t) { return '.' . $t; }, $this->ext)));
 		return $this;
 	}

@@ -16,13 +16,13 @@ namespace FST;
 class FormNumberControl extends FormTextControl {
 
 	/** @ignore */
-	protected $decimal = false;
+	protected bool $decimal = false;
 	/** @ignore */
-	protected $max = null;
+	protected mixed $max = null;
 	/** @ignore */
-	protected $min = null;
+	protected mixed $min = null;
 	/** @ignore */
-	protected $negative = false;
+	protected bool $negative = false;
 
 	/**
 	 * Control constructor.
@@ -34,7 +34,7 @@ class FormNumberControl extends FormTextControl {
 	 * @param string $name Control name ("name" attribute in HTML)
 	 * @param string $label Control label (or other value, see description)
 	 */
-	public function __construct ($form, $name, $label='') {
+	public function __construct (Form $form, string $name, string $label='') {
 		parent::__construct($form, $name, $label);
 		$this->attr('data-fst', 'form-control-number');
 		$this->attr('type', 'number');
@@ -45,7 +45,7 @@ class FormNumberControl extends FormTextControl {
 	 *
 	 * @return FormNumberControl This FormControl object
 	 */
-	public function decimal ()
+	public function decimal () : FormNumberControl
 		{ $this->decimal = true; $this->attr('step', 'any'); return $this; }
 
 	/**
@@ -53,7 +53,7 @@ class FormNumberControl extends FormTextControl {
 	 * 
 	 * @return string Error message, or empty string if no error
 	 */
-	public function error () {
+	public function error () : ?string {
 		$msg = parent::error();
 		if (!$msg) {
 			$val = $this->data();
@@ -79,7 +79,7 @@ class FormNumberControl extends FormTextControl {
 	 * @param mixed $max Maximum value
 	 * @return FormNumberControl This FormControl object
 	 */
-	public function max ($max)
+	public function max (mixed $max) : FormNumberControl
 		{ $this->max = $max; $this->attr('max', $max); return $this; }
 
 	/**
@@ -88,7 +88,7 @@ class FormNumberControl extends FormTextControl {
 	 * @param mixed $min Minimum value
 	 * @return FormNumberControl This FormControl object
 	 */
-	public function min ($min)
+	public function min (mixed $min) : FormNumberControl
 		{ $this->min = $min; $this->attr('min', $min); return $this; }
 
 	/**
@@ -96,7 +96,7 @@ class FormNumberControl extends FormTextControl {
 	 *
 	 * @return FormNumberControl This FormControl object
 	 */
-	public function negative () { $this->negative = true; return $this; }
+	public function negative () : FormNumberControl { $this->negative = true; return $this; }
 
 	/**
 	 * Set input type as text instead of number.
@@ -106,7 +106,7 @@ class FormNumberControl extends FormTextControl {
 	 *
 	 * @return FormNumberControl This FormControl object
 	 */
-	public function text () {
+	public function text () : FormNumberControl {
 		$this->attr('type', 'text');
 		$this->attr('inputmode', 'numeric');
 		$this->attr('x-inputmode', 'numeric');

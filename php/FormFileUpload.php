@@ -27,7 +27,7 @@ namespace FST;
 class FormFileUpload {
 
 	/** @ignore */
-	protected $fileinfo;
+	protected array $fileinfo;
 
 	/**
 	 * Constructor.
@@ -35,7 +35,7 @@ class FormFileUpload {
 	 * Initializes the object based on the PHP fileinfo array that is
 	 * created as a result of a file upload.
 	 */
-	public function __construct ($fileinfo) {
+	public function __construct (array $fileinfo) {
 		$this->fileinfo = $fileinfo;
 		$tmp = pathinfo($this->fileinfo['name']);
 		$this->fileinfo['filename'] = $tmp['filename']; // Name w/o extension
@@ -68,7 +68,7 @@ class FormFileUpload {
 	 * @param string $name Information field name
 	 * @return string|int Information field value
 	 */
-	public function __get ($name) {
+	public function __get ($name) : mixed {
 		if (!isset($this->fileinfo[$name]))
 			throw new UsageException(get_class($this) . ": Invalid fileinfo property, $name");
 		return $this->fileinfo[$name];
@@ -79,21 +79,21 @@ class FormFileUpload {
 	 * 
 	 * @return string Upload file name.
 	 */
-	public function __toString () { return $this->fileinfo['name']; }
+	public function __toString () : string { return $this->fileinfo['name']; }
 
 	/**
 	 * Get base64-encoded file contents.
 	 * 
 	 * @return string File contents, base64-encoded
 	 */
-	public function base64 () { return base64_encode($this->read()); }
+	public function base64 () : string { return base64_encode($this->read()); }
 
 	/**
 	 * Read uploaded file contents into a string.
 	 *
 	 * @return string File contents
 	 */
-	public function read () {
+	public function read () : string {
 
 		$fp = fopen($this->tmp_name, 'rb');
 		$content = fread($fp, $this->size);
@@ -110,9 +110,9 @@ class FormFileUpload {
 	 * the name.
 	 *
 	 * @param string $path Path for saving file
-	 * @return int File save success status
+	 * @return bool File save success status
 	 */
-	public function save ($path) {
+	public function save (string $path) : bool {
 		if (is_dir($path))
 			$path .= "/{$this->fileinfo['name']}";
 		return move_uploaded_file($this->fileinfo['tmp_name'], $path);

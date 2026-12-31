@@ -22,15 +22,15 @@ namespace FST;
 class FormMultipleControl extends FormControl {
 
 	/** @ignore */
-	private $assoc = null;
+	private ?bool $assoc = null;
 	/** @ignore */
-	private $check = false;
+	private bool $check = false;
 	/** @ignore */
-	private $implode = false;
+	private bool $implode = false;
 	/** @ignore */
-	private $options = [];
+	private array $options = [];
 	/** @ignore */
-	private $value = [];
+	private array $value = [];
 
 	/**
 	 * Control constructor.
@@ -42,7 +42,7 @@ class FormMultipleControl extends FormControl {
 	 * @param string $name Control name ("name" attribute in HTML)
 	 * @param string $label Control label (or other value, see description)
 	 */
-	public function __construct ($form, $name, $label='') {
+	public function __construct (Form $form, string $name, string $label='') {
 		parent::__construct($form, $name, $label);
 		$this->attr('data-fst', 'form-control-multiple');
 		$this->attr('multiple', 'multiple');
@@ -54,7 +54,7 @@ class FormMultipleControl extends FormControl {
 	 *
 	 * @return string HTML code
 	 */
-	public function __toString () {
+	public function __toString () : string {
 
 		ob_start();
 
@@ -109,7 +109,7 @@ class FormMultipleControl extends FormControl {
 	 * @param bool $check Generate as checkboxes (default true)
 	 * @return FormMultipleControl This FormControl object
 	 */
-	public function checkbox ($check=true)
+	public function checkbox ($check=true) : FormMultipleControl
 		{ $this->check = $check; return $this; }
 
 	/**
@@ -121,7 +121,7 @@ class FormMultipleControl extends FormControl {
 	 *
 	 * @return string[]|string Array or string containing the selected values
 	 */
-	public function data () {
+	public function data () : string|array {
 		$val = isset($_POST[$this->name()]) ? $_POST[$this->name()] : [];
 		return $this->implode ? implode("\n", $val) : $val;
 	}
@@ -131,8 +131,8 @@ class FormMultipleControl extends FormControl {
 	 *
 	 * @return Error message string, or false if no error
 	 */
-	public function error () {
-		return $this->is_required() && !($this->implode ? strlen($this->data()) : count($this->data())) ? 'Value required' : false;
+	public function error () : ?string {
+		return $this->is_required() && !($this->implode ? strlen($this->data()) : count($this->data())) ? 'Value required' : null;
 	}
 
 	/**
@@ -148,7 +148,7 @@ class FormMultipleControl extends FormControl {
 	 * @param mixed $val Initial value, or array of initial values
 	 * @return FormMultipleControl This FormControl object
 	 */
-	public function init ($val) {
+	public function init (mixed $val) : FormMultipleControl {
 		if (is_array($val))
 			$this->value = $val;
 		else
@@ -169,7 +169,7 @@ class FormMultipleControl extends FormControl {
 	 * @param bool $implode Set data method to return imploded values
 	 * @return FormMultipleControl This FormControl object
 	 */
-	public function implode ($implode=true)
+	public function implode (bool $implode=true) : FormMultipleControl
 		{ $this->implode = $implode; return $this; }
 
 	/**
@@ -180,7 +180,7 @@ class FormMultipleControl extends FormControl {
 	 *
 	 * @return string Control name
 	 */
-	public function name () { return substr($this->attr['name'], 0, -2); }
+	public function name () : string { return substr($this->attr['name'], 0, -2); }
 
 	/**
 	 * Set available options for the control.
@@ -208,7 +208,7 @@ class FormMultipleControl extends FormControl {
 	 * @param mixed $assoc Define interpretation of $opt parameter (optional)
 	 * @return FormMultipleControl This FormControl object
 	 */
-	public function options ($opt, $assoc=null) {
+	public function options (array $opt, ?bool $assoc=null) : FormMultipleControl {
 
 		if (!is_array($opt))
 			throw new UsageException('Parameter 1 is not an array');
@@ -256,7 +256,7 @@ class FormMultipleControl extends FormControl {
 	 *
 	 * @return FormMultipleControl This FormControl object
 	 */
-	public function readonly ()
+	public function readonly () : FormMultipleControl
 		{ $this->attr('disabled', 'disabled'); return $this; }
 
 	/**
@@ -265,5 +265,5 @@ class FormMultipleControl extends FormControl {
 	 * @param int $size Size of the control
 	 * @return FormMultipleControl This FormControl object.
 	 */
-	public function size ($size) { $this->attr('size', $size); return $this; }
+	public function size (int $size) : FormMultipleControl { $this->attr('size', $size); return $this; }
 }

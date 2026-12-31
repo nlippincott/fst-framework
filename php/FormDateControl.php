@@ -16,12 +16,12 @@ namespace FST;
 class FormDateControl extends FormInputControl {
 
 	/** @ignore */
-	protected $data = false;
+	protected ?string $data = null;
 
 	/** @ignore */
-	protected $max = null;
+	protected ?string $max = null;
 	/** @ignore */
-	protected $min = null;
+	protected ?string $min = null;
 
 	/**
 	 * Control constructor.
@@ -33,7 +33,7 @@ class FormDateControl extends FormInputControl {
 	 * @param string $name Control name ("name" attribute in HTML)
 	 * @param string $label Control label (or other value, see description)
 	 */
-	public function __construct ($form, $name, $label='') {
+	public function __construct (Form $form, string $name, string $label='') {
 		parent::__construct($form, $name, $label);
 		$this->attr('data-fst', 'form-control-date');
 		$this->attr('type', 'date');
@@ -47,8 +47,8 @@ class FormDateControl extends FormInputControl {
 	 *
 	 * @return string Date in YYYY-MM-DD format (or empty string if no input)
 	 */
-	public function data () {
-		if ($this->data === false) {
+	public function data () : mixed {
+		if ($this->data === null) {
 			$this->data = parent::data();
 			if ($this->data) {
 				try {
@@ -66,7 +66,7 @@ class FormDateControl extends FormInputControl {
 	 *
 	 * @return string|false Error message as a string, or false if no error
 	 */
-	public function error () {
+	public function error () : ?string {
 		$msg = parent::error();
 		if (!$msg && $this->data()) {
 			if (!preg_match('/^\d{4}-\d\d-\d\d$/', $this->data))
@@ -83,7 +83,7 @@ class FormDateControl extends FormInputControl {
 	 * @param mixed $val DateTime object, or date string
 	 * @return FormDateControl This FormControl object
 	 */
-	public function init ($val) {
+	public function init (mixed $val) : FormDateControl {
 		if ($val) {
 			if (!is_a($val, 'DateTime')) {
 				try {
@@ -104,7 +104,7 @@ class FormDateControl extends FormInputControl {
 	 * @param mixed $val DateTime object, or date string
 	 * @return FormDateControl This FormControl object
 	 */
-	public function max ($val) {
+	public function max (mixed $val) : FormDateControl {
 		if (!is_a($val, 'DateTime'))
 			$val = new \DateTime("$val");
 		$this->max = $val->format('Y-m-d');
@@ -118,7 +118,7 @@ class FormDateControl extends FormInputControl {
 	 * @param mixed $val DateTime object, or date string
 	 * @return FormDateControl This FormControl object
 	 */
-	public function min ($val) {
+	public function min (string|DateTime $val) {
 		if (!is_a($val, 'DateTime'))
 			$val = new \DateTime("$val");
 		$this->min = $val->format('Y-m-d');

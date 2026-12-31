@@ -25,7 +25,7 @@ class FormSearchControl extends FormTextControl {
 	 * @param string $name Control name ("name" attribute in HTML)
 	 * @param string $label Control label (or other value, see description)
 	 */
-	public function __construct ($form, $name, $label='Search') {
+	public function __construct (Form $form, string $name, string $label='Search') {
 		parent::__construct($form, $name, $label);
 		$this->attr('data-fst', 'form-control-search');
 		$this->attr('type', 'search');
@@ -40,5 +40,5 @@ class FormSearchControl extends FormTextControl {
 	 *
 	 * @return FormSearchControl This FormControl object
 	 */
-	public function text () { $this->attr('type', 'text'); return $this; }
+	public function text () : FormSearchControl { $this->attr('type', 'text'); return $this; }
 }

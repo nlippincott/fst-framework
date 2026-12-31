@@ -25,14 +25,14 @@ namespace FST;
 abstract class FormControl {
 
 	/** @ignore */
-	protected $attr = [];
+	protected array $attr = [];
 
 	/** @ignore */
 	protected bool $glued = false;
 	/** @ignore */
 	protected bool $grouped = false;
 	/** @ignore */
-	protected ?string $label = null;
+	protected ?FormLabel $label = null;
 	/** @ignore */
 	protected bool $informational = false;
 	/** @ignore */
@@ -59,7 +59,7 @@ abstract class FormControl {
 	 * @param string $name Control name ("name" attribute in HTML)
 	 * @param string $label Control label (or other value, see description)
 	 */
-	public function __construct ($form, $name, $label='') {
+	public function __construct (Form $form, string $name, string $label='') {
 		$this->attr['data-fst'] = 'form-control';
 		$this->attr['id'] = $form->id() . "_$name";
 		$this->attr['name'] = $name;
@@ -74,7 +74,7 @@ abstract class FormControl {
 	 *
 	 * @return string HTML code
 	 */
-	abstract public function __toString ();
+	abstract public function __toString () : string;
 
 	/**
 	 * Add class name to HTML class attribute.
@@ -82,10 +82,11 @@ abstract class FormControl {
 	 * @param string $classname Class name
 	 * @return FormControl This FormControl object
 	 */
-	public function addClass ($classname) {
+	public function addClass (string $classname) : FormControl {
 		if (!isset($this->attr['class']))
 			$this->attr['class'] = '';
 		$this->attr['class'] = trim($this->attr['class'] . ' ' . $classname);
+		return $this;
 	}
 
 	/**
@@ -100,8 +101,9 @@ abstract class FormControl {
 	 *
 	 * @param string $name Attribute name
 	 * @param string $value Attribute value
+	 * @return FormControl This FormControl object
 	 */
-	public function attr ($name, $value) {
+	public function attr (string $name, mixed $value) : FormControl {
 		if ($value === null)
 			unset($this->attr[$name]);
 		else
@@ -120,21 +122,21 @@ abstract class FormControl {
 	 *
 	 * @return mixed Form data value (trimmed)
 	 */
-	public function data () {
+	public function data () : mixed {
 		return isset($_POST[$this->name()]) && $_POST[$this->name()] !== '' ? trim($_POST[$this->name()]) : $this->nodata;
 	}
 
 	/**
 	 * Get error message for this control.
 	 *
-	 * Returns either an error message or false according to the control's
+	 * Returns either an error message or null according to the control's
 	 * validation rules. This base implementation returns an error message
 	 * if a form value is required and no value has been submitted.
 	 *
-	 * @return string|false Error message as a string, or false if no error
+	 * @return string Error message as a string, or null if no error
 	 */
-	public function error () {
-		return $this->is_required() && $this->no_post_data() ?  'Value is required' : false;
+	public function error () : ?string {
+		return $this->is_required() && $this->no_post_data() ?  'Value is required' : null;
 	}
 
 	/**
@@ -147,7 +149,7 @@ abstract class FormControl {
 	 * @param bool $glued Indicates if control is to be glued
 	 * @return FormControl This FormControl object
 	 */
-	public function glue ($glued=true) { $this->glued = $glued; return $this; }
+	public function glue (bool $glued=true) : FormControl { $this->glued = $glued; return $this; }
 
 	/**
 	 * Set control to be grouped with previous control.
@@ -159,15 +161,14 @@ abstract class FormControl {
 	 * @param bool $grouped Indicates if control is to be grouped
 	 * @return FormControl This FormControl object
 	 */
-	public function group ($grouped = true)
-		{ $this->grouped = $grouped; return $this; }
+	public function group (bool $grouped = true) : FormControl { $this->grouped = $grouped; return $this; }
 
 	/**
 	 * Get ID attribute for this control.
 	 * 
 	 * @return string Control id (HTML ID attribute)
 	 */
-	public function id () { return $this->attr['id']; }
+	public function id () : string { return $this->attr['id']; }
 
 	/**
 	 * Sets the control as an informational control.
@@ -187,7 +188,7 @@ abstract class FormControl {
 	 *
 	 * @return FormControl This FormControl object
 	 */
-	public function info () { $this->informational = true; return $this; }
+	public function info () : FormControl { $this->informational = true; return $this; }
 
 	/**
 	 * Sets the initial value for the control.
@@ -199,35 +200,35 @@ abstract class FormControl {
 	 * @param mixed $val Initial control value
 	 * @return FormControl This FormControl object
 	 */
-	abstract public function init ($val);
+	abstract public function init (mixed $val) : FormControl;
 
 	/**
 	 * Get glued property of this control.
 	 *
 	 * @return bool Control-is-glued flag
 	 */
-	public function is_glued () { return $this->glued; }
+	public function is_glued () : bool { return $this->glued; }
 
 	/**
 	 * Get grouped property of this control.
 	 *
 	 * @return bool Control-is-grouped flag
 	 */
-	public function is_grouped () { return $this->glued || $this->grouped; }
+	public function is_grouped () : bool { return $this->glued || $this->grouped; }
 
 	/**
 	 * Get informational property of this control.
 	 * 
 	 * @return bool Control-is-informational flag
 	 */
-	public function is_informational () { return $this->informational; }
+	public function is_informational () : bool { return $this->informational; }
 
 	/**
 	 * Get required property of this control.
 	 *
 	 * @return bool Control-value-is-required flag
 	 */
-	public function is_required () { return $this->required; }
+	public function is_required () : bool { return $this->required; }
 
 	/**
 	 * Get or set label associated with this control.
@@ -251,7 +252,7 @@ abstract class FormControl {
 	 * @param string $label Label text, if called to set the label (optional)
 	 * @return FormControl|FormLabel|null FormLabel object, this FormControl object, or null
 	 */
-	public function label ($label=null) {
+	public function label (string $label=null) : FormControl|FormLabel|null {
 		if ($label !== null) {
 			$this->label = new FormLabel($label, $this);
 			return $this;
@@ -264,12 +265,11 @@ abstract class FormControl {
 	 *
 	 * @return string Control name
 	 */
-	public function name () { return $this->attr['name']; }
+	public function name () : string { return $this->attr['name']; }
 
 	// Determine if no data entry
 	/** @ignore */
-	protected function no_post_data ()
-		{ return $this->data() === $this->nodata; }
+	protected function no_post_data () : bool { return $this->data() === $this->nodata; }
 
 	/**
 	 * Indicate control should not return null if no input.
@@ -280,7 +280,7 @@ abstract class FormControl {
 	 *
 	 * @return FormControl This FormControl object
 	 */
-	public function notnull () { $this->nodata = ''; return $this; }
+	public function notnull () : FormControl { $this->nodata = ''; return $this; }
 
 	/**
 	 * Set control as read-only.
@@ -290,7 +290,7 @@ abstract class FormControl {
 	 *
 	 * @return FormControl This FormControl object
 	 */
-	abstract public function readonly ();
+	abstract public function readonly () : FormControl;
 
 	/**
 	 * Set control value as required.
@@ -302,7 +302,7 @@ abstract class FormControl {
 	 * @param bool $required Control value required flag
 	 * @return FormControl This FormControl object
 	 */
-	public function required ($required=true) {
+	public function required (bool $required=true) : FormControl {
 		$this->required = $required;
 		$this->attr('data-fst-required', $required ? '1' : null);
 		return $this;
@@ -314,7 +314,7 @@ abstract class FormControl {
 	 * @param string $classname Class name
 	 * @return FormControl This FormControl object
 	 */
-	public function removeClass ($classname) {
+	public function removeClass (string $classname) : FormControl {
 		if (isset($this->attr['class'])) {
 			$classes = [];
 			$idx = array_search($classname, $classes);
@@ -324,17 +324,4 @@ abstract class FormControl {
 		}
 		return $this;
 	}
-
-	// Sets the initial value for the control (synonym for 'init') (deprecated)
-	//
-	// Calls 'init' to set the intial value for the control.
-	//
-	// This function is provided for two reasons:
-	// - maintain compatibility with FST version 4
-	// - provide consistency with HTML value attribute
-	//
-	// @param mixed $val Initial control value
-	// @return This FormControl object
-	/** @ignore */
-	final public function value (mixed $val) { return $this->init($val); }
 }

@@ -30,7 +30,7 @@ class FormImageControl extends FormFileControl {
 	 * @param string $name Control name ("name" attribute in HTML)
 	 * @param string $label Control label (or other value, see description)
 	 */
-	public function __construct ($form, $name, $label='') {
+	public function __construct (Form $form, string $name, string $label='') {
 		parent::__construct($form, $name, $label);
 		$this->attr('accept', 'image/*');
 		$this->attr('data-fst', 'form-control-file-image');
@@ -53,7 +53,7 @@ class FormImageControl extends FormFileControl {
 	 * @param string $type Class name for returned object(s)
 	 * @return FormImageUpload|FormImageUpload[]|false FormImageUpload object or array of FormImageUpload objects
 	 */
-	public function data ($type='\FST\FormImageUpload')
+	public function data (string $type='\FST\FormImageUpload') : array
 		{ return parent::data($type); }
 
 	/**
@@ -65,7 +65,7 @@ class FormImageControl extends FormFileControl {
 	 *
 	 * @return string Error message, or false if no error
 	 */
-	public function error () {
+	public function error () : ?string {
 		if ($err = parent::error())
 			return $err;
 
@@ -89,6 +89,6 @@ class FormImageControl extends FormFileControl {
 				return 'Image file (jpeg, png, svg, gif) required';
 			}
 
-		return false;
+		return null;
 	}
 }

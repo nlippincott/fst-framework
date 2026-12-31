@@ -16,14 +16,14 @@ namespace FST;
 class FormTimeControl extends FormInputControl {
 
 	/** @ignore */
-	protected $data = false;
+	protected ?string $data = null;
 
 	/** @ignore */
-	protected $max = null;
+	protected ?string $max = null;
 	/** @ignore */
-	protected $min = null;
+	protected ?string $min = null;
 	/** @ignore */
-	protected $step = null; // Step value in minutes
+	protected ?int $step = null; // Step value in minutes
 
 	/**
 	 * Control constructor.
@@ -35,7 +35,7 @@ class FormTimeControl extends FormInputControl {
 	 * @param string $name Control name ("name" attribute in HTML)
 	 * @param string $label Control label (or other value, see description)
 	 */
-	public function __construct ($form, $name, $label='') {
+	public function __construct (Form $form, string $name, string $label='') {
 		parent::__construct($form, $name, $label);
 		$this->attr('data-fst', 'form-control-time');
 		$this->attr('type', 'time');
@@ -46,8 +46,8 @@ class FormTimeControl extends FormInputControl {
 	 *
 	 * @return string Time in HH:MM format, or empty string if no input
 	 */
-	public function data () {
-		if ($this->data === false) {
+	public function data () : ?string {
+		if ($this->data === null) {
 			$this->data = parent::data();
 			if ($this->data) {
 				try {
@@ -65,7 +65,7 @@ class FormTimeControl extends FormInputControl {
 	 * 
 	 * @return string Error message, or empty string if no error
 	 */
-	public function error () {
+	public function error () : ?string {
 		$msg = parent::error();
 		if (!$msg && $this->data()) {
 			if (!preg_match('/^([0-1]\d|2[0-3]):[0-5]\d$/', $this->data))
@@ -82,7 +82,7 @@ class FormTimeControl extends FormInputControl {
 	 * @param mixed $val DateTime object, or time string
 	 * @return FormTimeControl This FormControl object
 	 */
-	public function init ($val) {
+	public function init (mixed $val) : FormTimeControl {
 		if ($val) {
 			if (!is_a($val, '\DateTime')) {
 				try {
@@ -104,7 +104,7 @@ class FormTimeControl extends FormInputControl {
 	 * @param mixed $val DateTime object, or time string
 	 * @return FormTimeControl This FormControl object
 	 */
-	public function max ($val) {
+	public function max (string $val) : FormTimeControl {
 		if (!is_a($val, 'DateTime'))
 			$val = new \DateTime("$val");
 		$this->max = $val->format('H:i');
@@ -118,7 +118,7 @@ class FormTimeControl extends FormInputControl {
 	 * @param mixed $val DateTime object, or time string
 	 * @return FormTimeControl This FormControl object
 	 */
-	public function min ($val) {
+	public function min (string $val) : FormTimeControl {
 		if (!is_a($val, 'DateTime'))
 			$val = new \DateTime("$val");
 		$this->min = $val->format('H:i');
@@ -132,7 +132,7 @@ class FormTimeControl extends FormInputControl {
 	 * @param int $step Step value, in minutes
 	 * @return FormTimeControl This FormControl object
 	 */
-	public function step ($step) {
+	public function step (int $step) : FormTimeControl {
 		if ((int)$step > 0) {
 			$this->step = (int)$step;
 			$this->attr('step', $step * 60); return $this;
@@ -150,5 +150,5 @@ class FormTimeControl extends FormInputControl {
 	 *
 	 * @return FormTimeControl This FormControl object
 	 */
-	public function text () { $this->attr('type', 'text'); return $this; }
+	public function text () : FormTimeControl { $this->attr('type', 'text'); return $this; }
 }

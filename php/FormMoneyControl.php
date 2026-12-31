@@ -28,7 +28,7 @@ class FormMoneyControl extends FormNumberControl {
 	 * @param string $name Control name ("name" attribute in HTML)
 	 * @param string $label Control label (or other value, see description)
 	 */
-	public function __construct ($form, $name, $label='') {
+	public function __construct (Form $form, string $name, string $label='') {
 		parent::__construct($form, $name, $label);
 		$this->attr('data-fst', 'form-control-money');
 		$this->decimal();
@@ -45,7 +45,7 @@ class FormMoneyControl extends FormNumberControl {
 	 *
 	 * @return string Money value (in decimal form)
 	 */
-	public function data () {
+	public function data () : ?string {
 		$data = parent::data();
 		if ($data && preg_match('/^\$?\d{1,3}(,\d{3})*(.\d\d)?$/', $data))
 			return str_replace([ '$', ',' ], '', $data);
@@ -57,16 +57,15 @@ class FormMoneyControl extends FormNumberControl {
 	 *
 	 * @return string Error message, or empty string if no error
 	 */
-	public function error () {
+	public function error () : ?string {
 		$msg = parent::error();
-		if (!$msg) {
-			$val = $this->data();
-			if ($val) {
-				if (!preg_match('/^-?(\d+\.?|\d*\.\d\d)$/', $this->data()))
-					$msg = 'Money value required';
-			}
-		}
-		return str_replace('Number', 'Money value', $msg);
+		if ($msg)
+			return str_replace('Number', 'Money value', $msg);
+
+		if ($this->data() && !preg_match('/^-?(\d+\.?|\d*\.\d\d)$/', $this->data()))
+			return 'Money value required';
+
+		return null;
 	}
 
 	/**
@@ -78,7 +77,7 @@ class FormMoneyControl extends FormNumberControl {
 	 * @param string $val Initial value
 	 * @return FormMoneyControl This FormControl object
 	 */
-	public function init ($val) {
+	public function init (mixed $val) : FormMoneyControl {
 		return parent::init($val === false || $val === null || $val === "" ? "" : number_format((float)$val, 2));
 	}
 }

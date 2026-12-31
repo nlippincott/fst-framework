@@ -16,7 +16,7 @@ namespace FST;
 class FormTextareaControl extends FormControl {
 
 	/** @ignore */
-	protected $value;
+	protected ?string $value = null;
 
 	/**
 	 * Control constructor.
@@ -28,7 +28,7 @@ class FormTextareaControl extends FormControl {
 	 * @param string $name Control name ("name" attribute in HTML)
 	 * @param string $label Control label (or other value, see description)
 	 */
-	public function __construct ($form, $name, $label='') {
+	public function __construct (Form $form, string $name, string $label='') {
 		parent::__construct($form, $name, $label);
 		$this->attr('data-fst', 'form-control-textarea');
 	}
@@ -38,7 +38,7 @@ class FormTextareaControl extends FormControl {
 	 *
 	 * @return string HTML code
 	 */
-	public function __toString () {
+	public function __toString () : string {
 		return '<textarea' . Framework::attr($this->attr) . '>' . ($this->value ? htmlspecialchars($this->value) : '') . '</textarea>';
 	}
 
@@ -48,7 +48,7 @@ class FormTextareaControl extends FormControl {
 	 * @param int $cols Number of columns
 	 * @return FormTextareaControl This FormControl object
 	 */
-	public function cols ($cols) { $this->attr['cols'] = $cols; return $this; }
+	public function cols (int $cols) : FormTextareaControl { $this->attr['cols'] = $cols; return $this; }
 
 	/**
 	 * Set initial value for control.
@@ -56,7 +56,7 @@ class FormTextareaControl extends FormControl {
 	 * @param string $val Initial value
 	 * @return FormTextareaControl This FormControl object
 	 */
-	public function init ($val) { $this->value = $val; return $this; }
+	public function init (mixed $val) : FormTextareaControl { $this->value = $val; return $this; }
 
 	/**
 	 * Set the control's placeholder text.
@@ -64,7 +64,7 @@ class FormTextareaControl extends FormControl {
 	 * @param string $placeholder Placeholder text
 	 * @return FormTextareaControl This FormControl object
 	 */
-	public function placeholder ($placeholder)
+	public function placeholder (string $placeholder) : FormTextareaControl
 		{ $this->attr['placeholder'] = $placeholder; return $this; }
 
 	/**
@@ -72,7 +72,7 @@ class FormTextareaControl extends FormControl {
 	 * 
 	 * @return FormTextareaControl This FormControl object
 	 */
-	public function readonly ()
+	public function readonly () : FormTextareaControl
 		{ $this->attr('readonly', 'readonly'); return $this; }
 
 	/**
@@ -81,5 +81,5 @@ class FormTextareaControl extends FormControl {
 	 * @param int $rows Number of rows
 	 * @return FormTextareaControl This FormControl object
 	 */
-	public function rows ($rows) { $this->attr['rows'] = $rows; return $this; }
+	public function rows (int $rows) : FormTextareaControl { $this->attr['rows'] = $rows; return $this; }
 }

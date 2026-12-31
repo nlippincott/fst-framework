@@ -23,7 +23,7 @@ abstract class FormInputControl extends FormControl {
 	 *
 	 * @return string HTML input tag
 	 */
-	public function __toString ()
+	public function __toString () : string
 		{ return '<input' . Framework::attr($this->attr) . ' />'; }
 
 	/**
@@ -31,7 +31,7 @@ abstract class FormInputControl extends FormControl {
 	 * 
 	 * @return FormInputControl This FormControl object
 	 */
-	public function autofocus ()
+	public function autofocus () : FormInputControl
 		{ $this->attr('autofocus', 'autofocus'); return $this; }
 
 	/**
@@ -40,13 +40,13 @@ abstract class FormInputControl extends FormControl {
 	 * @param string $val Initial value
 	 * @return FormInputControl This FormControl object
 	 */
-	public function init ($val) { $this->attr('value', $val); return $this; }
+	public function init (mixed $val) : FormInputControl { $this->attr('value', "$val"); return $this; }
 
 	/**
 	 * Set control as read-only.
 	 * 
 	 * @return FormInputControl This FormControl object
 	 */
-	public function readonly ()
+	public function readonly () : FormInputControl
 		{ $this->attr('readonly', 'readonly'); return $this; }
 }

@@ -27,7 +27,7 @@ namespace FST;
 class Form {
 
 	/** @ignore */
-	static protected $controls = []; // Registered controls
+	static protected array $controls = []; // Registered controls
 
 	/**
 	 * Register a Form control class.
@@ -39,7 +39,7 @@ class Form {
 	 * @param string $function_name Name of control creation function
 	 * @param string $class_name Name of class used to create the control
 	 */
-	static function register ($function_name, $class_name) {
+	static function register (string $function_name, string $class_name) : void {
 		// Note: May be called a second time for a given function name, so
 		//	as to support override of default class name by an application.
 		if (!is_subclass_of($class_name, 'FST\FormControl'))
@@ -48,13 +48,11 @@ class Form {
 	}
 
 	/** @ignore */
-	protected $attr = []; // Additional attributes for form tag
+	protected array $attr = []; // Additional attributes for form tag
 	/** @ignore */
-	protected $ajax = true; // Submit via Ajax, if fst-jquery installed
+	protected array $error = []; // Error messages for controls
 	/** @ignore */
-	protected $error = []; // Error messages for controls
-	/** @ignore */
-	protected $fld = []; // Form fields
+	protected array $fld = []; // Form fields
 
 	/**
 	 * Form object constructor.
@@ -66,7 +64,7 @@ class Form {
 	 * @param string $id Form id, for HTML DOM
 	 * @param string $action Form action
 	 */
-	public function __construct ($id, $action='') {
+	public function __construct (string $id, string $action='') {
 		$this->attr('id', $id);
 		$this->attr('action', preg_match('"^(\w+:/)?/"', $action) ? $action : "?$action");
 		$this->attr('method', 'post');
@@ -90,7 +88,7 @@ class Form {
 	 * @param array $args Method arguments
 	 * @return FormControl A FormControl object
 	 */
-	public function __call ($fcn, $args) {
+	public function __call (string $fcn, array $args) : FormControl {
 		if (array_key_exists($fcn, self::$controls) === false)
 			throw new UsageException("Unknown Form method: $fcn");
 		$ctrlclass = self::$controls[$fcn];
@@ -110,7 +108,7 @@ class Form {
 	 * @param string $name Field name
 	 * @return string Submitted field value (from $_POST), trimmed
 	 */
-	public function __get ($name) {
+	public function __get (string $name) : mixed {
 		if (!isset($this->fld[$name]))
 			throw new UsageException("Invalid field name: $name");
 		return $this->fld[$name]->data();
@@ -126,7 +124,7 @@ class Form {
 	 * @param string $class Class name
 	 * @return string HTML code
 	 */
-	public function __invoke ($class='') { return $this->html($class); }
+	public function __invoke (string $class='') : string { return $this->html($class); }
 
 	/**
 	 * Produce HTML code for the form.
@@ -136,7 +134,7 @@ class Form {
 	 *
 	 * @return string HTML code
 	 */
-	public function __toString () { return $this->html(); }
+	public function __toString () : string { return $this->html(); }
 
 	/**
 	 * Get named form control object.
@@ -147,7 +145,7 @@ class Form {
 	 * @param string $name Field name
 	 * @return object|null FormControl-derived object or null
 	 */
-	public function ctrl ($name)
+	public function ctrl ($name) : FormControl
 		{ return isset($this->fld[$name]) ? $this->fld[$name] : false; }
 
 	/**
@@ -159,7 +157,7 @@ class Form {
 	 * @param string $class Class name, optional
 	 * @return string HTML code
 	 */
-	public function html ($class='') {
+	public function html (string $class='') : string {
 
 		ob_start();
 
@@ -239,10 +237,10 @@ class Form {
 	 * @param string $class Class name, optional
 	 * @return string HTML code
 	 */
-	public function html_form ($class='') {
+	public function html_form (string $class='') : string {
 		$attr = $this->attr;
 		if (!isset($attr['data-fst']))
-			$attr['data-fst'] = $this->ajax ? 'form' : 'form-post';
+			$attr['data-fst'] = 'form';
 		if ($class)
 			$attr['class'] = isset($attr['class']) ? "{$attr['class']} $class" : $class;
 		return '<form' . Framework::attr($attr) . '>';
@@ -256,16 +254,7 @@ class Form {
 	 *
 	 * @return string HTML code
 	 */
-	public function html_form_end () { return '</form>'; }
-
-	// Set or clear form to submit via Ajax (deprecated)
-	//
-	// Indicates whether or not form is submitted via Ajax. Default is to
-	// submit via Ajax, if FST jQuery module is used. Default value for $ajax
-	// is true for compatibility with FST version 4.
-	// @param bool $ajax Submit form via Ajax flag (default true)
-	/** @ignore */
-	public function ajax ($ajax=true) { $this->ajax = $ajax; }
+	public function html_form_end () : string { return '</form>'; }
 
 	/**
 	 * Set form attribute.
@@ -277,7 +266,7 @@ class Form {
 	 * @param string $name Attribute name
 	 * @param string $value Attribute value
 	 */
-	public function attr ($name, $value) { $this->attr[$name] = $value; }
+	public function attr (string $name, mixed $value) : void{ $this->attr[$name] = $value; }
 
 	/**
 	 * Get submitted form data.
@@ -292,10 +281,10 @@ class Form {
 	 * @param array $fields Array of field names (optional, or false)
 	 * @return mixed[] Name/value pairs of submitted form values
 	 */
-	public function data ($fields=false) {
+	public function data (?array $fields=null) : array {
 		$data = [];
 		foreach ($this->fld as $name=>$fld)
-		if (($fields === false || array_search($name, $fields) !== false) && !$fld->is_informational())
+		if (($fields === null || array_search($name, $fields) !== false) && !$fld->is_informational())
 			$data[$name] = $fld->data();
 		return $data;
 	}
@@ -309,7 +298,7 @@ class Form {
 	 * @param string $name Field name
 	 * @param string $message Error message text
 	 */
-	public function error ($name, $message) {
+	public function error (string $name, string $message) : void {
 		if (!isset($this->fld[$name]))
 			throw new UsageException("Invalid field name: $name");
 		$this->error[$name] = $message;
@@ -324,7 +313,7 @@ class Form {
 	 *
 	 * @return int Error count
 	 */
-	public function error_count () { return count($this->error); }
+	public function error_count () : int { return count($this->error); }
 
 	/**
 	 * Get form errors.
@@ -334,14 +323,14 @@ class Form {
 	 *
 	 * @return string[] Name/value pairs of field names and error messages
 	 */
-	public function errors () { return $this->error; }
+	public function errors () : array { return $this->error; }
 
 	/**
 	 * Get form id.
 	 *
 	 * @return string Form id
 	 */
-	public function id () { return $this->attr['id']; }
+	public function id () : string { return $this->attr['id']; }
 
 	/**
 	 * Set initial form values.
@@ -359,7 +348,7 @@ class Form {
 	 *
 	 * @param mixed $data Array or object for initializing form values
 	 */
-	public function init ($data) {
+	public function init (array $data) : void {
 		if (!is_array($data) && !is_object($data))
 			throw new UsageException('Parameter 1 is not an array or object');
 		if (is_array($data)) {
@@ -377,7 +366,7 @@ class Form {
 	/**
 	 * Sets all form elements to read-only.
 	 */
-	public function readonly () { foreach ($this->fld as $f) $f->readonly(); }
+	public function readonly () : void { foreach ($this->fld as $f) $f->readonly(); }
 
 	/**
 	 * Perform validation on submitted form data.
@@ -389,7 +378,7 @@ class Form {
 	 *
 	 * @return bool Validation success flag
 	 */
-	public function validate () {
+	public function validate () : bool {
 		$this->error = [];
 		$this->init($_POST);
 		foreach ($this->fld as $f) {

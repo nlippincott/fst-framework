@@ -25,7 +25,7 @@ class FormPasswordControl extends FormTextControl {
 	 * @param string $name Control name ("name" attribute in HTML)
 	 * @param string $label Control label (or other value, see description)
 	 */
-	public function __construct ($form, $name, $label='Password') {
+	public function __construct (Form $form, string $name, string $label='Password') {
 		parent::__construct($form, $name, $label);
 		$this->attr('data-fst', 'form-control-password');
 		$this->attr('type', 'password');

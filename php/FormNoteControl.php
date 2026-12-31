@@ -21,11 +21,11 @@ namespace FST;
 class FormNoteControl extends FormControl {
 
 	/** @ignore */
-	protected $html = false;
+	protected bool $html = false;
 	/** @ignore */
-	protected $name;
+	protected string $name;
 	/** @ignore */
-	protected $note;
+	protected ?string $note = null;
 
 	/**
 	 * Control constructor.
@@ -37,7 +37,7 @@ class FormNoteControl extends FormControl {
 	 * @param string $name Control name ("name" attribute in HTML)
 	 * @param string $label Control label (or other value, see description)
 	 */
-	public function __construct ($form, $name, $label='') {
+	public function __construct (Form $form, string $name, string $label='') {
 		parent::__construct($form, $name, $label);
 		$this->attr('data-fst', 'form-control-note');
 		$this->informational = true;
@@ -50,7 +50,7 @@ class FormNoteControl extends FormControl {
 	 *
 	 * @return string HTML code
 	 */
-	public function __toString () {
+	public function __toString () : string {
 		$note = $this->note === null ? '' : $this->note;
 		return '<span' . Framework::attr($this->attr) . '>' . ($this->html ? $note : htmlspecialchars($note)) . '</span>';
 	}
@@ -61,7 +61,7 @@ class FormNoteControl extends FormControl {
 	 * @param string $val Text or HTML for the note
 	 * @return FormNoteControl This FormControl object
 	 */
-	public function init ($val) { $this->note = $val; return $this; }
+	public function init (mixed $val) : FormNoteControl { $this->note = $val; return $this; }
 
 	/**
 	 * Set control value format as HTML.
@@ -71,14 +71,14 @@ class FormNoteControl extends FormControl {
 	 *
 	 * @return FormNoteControl This FormNoteControl object
 	 */
-	public function html () { $this->html = true; return $this; }
+	public function html () : FormNoteControl { $this->html = true; return $this; }
 
 	/**
 	 * Get control name.
 	 * 
 	 * @retval string Control name
 	 */
-	public function name () { return $this->name; }
+	public function name () : string { return $this->name; }
 
 	/**
 	 * Set control as read-only.
@@ -87,7 +87,7 @@ class FormNoteControl extends FormControl {
 	 * itself. The base class behavior of this method, and its intended
 	 * function, is not appropriate to this control.
 	 *
-	 * @return control This FormControl object
+	 * @return FormNoteControl This FormControl object
 	 */
-	public function readonly () { return $this; }
+	public function readonly () : FormNoteControl { return $this; }
 }

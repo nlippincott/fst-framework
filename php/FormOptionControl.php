@@ -16,7 +16,7 @@ namespace FST;
 class FormOptionControl extends FormInputControl {
 
 	/** @ignore */
-	protected $text; // Option text
+	protected string $text; // Option text
 
 	/**
 	 * Control constructor.
@@ -28,7 +28,7 @@ class FormOptionControl extends FormInputControl {
 	 * @param string $name Control name ("name" attribute in HTML)
 	 * @param string $text Option text
 	 */
-	public function __construct ($form, $name, $text='') {
+	public function __construct (Form $form, string $name, string $text='') {
 		parent::__construct($form, $name);
 		$this->attr('data-fst', 'form-control-option');
 		$this->attr('type', 'checkbox');
@@ -41,7 +41,7 @@ class FormOptionControl extends FormInputControl {
 	 *
 	 * @return string HTML code
 	 */
-	public function __toString () {
+	public function __toString () : string {
 		return '<input' . Framework::attr($this->attr) . ' />' . '<label for="' . $this->attr['id'] . '">' . ($this->text ? htmlspecialchars($this->text) : '') . '</label>';
 	}
 
@@ -50,14 +50,14 @@ class FormOptionControl extends FormInputControl {
 	 * 
 	 * @return int 1 or 0, indicating yes/no or checked/unchecked
 	 */
-	public function data () { return parent::data() ? 1 : 0; }
+	public function data () : int { return parent::data() ? 1 : 0; }
 
 	/**
 	 * Set initial control value.
 	 *
 	 * @param bool $val Control-is-checked flag
 	 */
-	public function init ($val)
+	public function init (mixed $val) : FormOptionControl
 		{ $this->attr('checked', $val ? 'checked' : null); return $this; }
 
 	/**
@@ -65,7 +65,7 @@ class FormOptionControl extends FormInputControl {
 	 *
 	 * @return FormOptionControl This FormControl object
 	 */
-	public function readonly ()
+	public function readonly () : FormOptionControl
 		{ $this->attr('disabled', 'disabled'); return $this; }
 
 	/**
@@ -74,5 +74,5 @@ class FormOptionControl extends FormInputControl {
 	 * @param string $text Option text
 	 * @return FormOptionControl This FormControl object
 	 */
-	public function text ($text) { $this->text = $text; return $this; }
+	public function text (string $text) : FormOptionControl { $this->text = $text; return $this; }
 }

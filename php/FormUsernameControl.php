@@ -28,7 +28,7 @@ class FormUsernameControl extends FormTextControl {
 	 * @param string $name Control name ("name" attribute in HTML)
 	 * @param string $label Control label (or other value, see description)
 	 */
-	public function __construct ($form, $name, $label='Username') {
+	public function __construct (Form $form, string $name, string $label='Username') {
 		parent::__construct($form, $name, $label);
 		$this->attr('data-fst', 'form-control-username');
 		$this->required();

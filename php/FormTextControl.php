@@ -16,13 +16,13 @@ namespace FST;
 class FormTextControl extends FormInputControl {
 
 	/** @ignore */
-	protected $case = null;
+	protected ?string $case = null;
 	/** @ignore */
-	protected $datalist = null;
+	protected ?array $datalist = null;
 	/** @ignore */
-	protected $regex = null;
+	protected ?string $regex = null;
 	/** @ignore */
-	protected $regex_msg = '';
+	protected string $regex_msg = '';
 
 	/**
 	 * Control constructor.
@@ -34,7 +34,7 @@ class FormTextControl extends FormInputControl {
 	 * @param string $name Control name ("name" attribute in HTML)
 	 * @param string $label Control label (or other value, see description)
 	 */
-	public function __construct ($form, $name, $label='') {
+	public function __construct (Form $form, string $name, string $label='') {
 		parent::__construct($form, $name, $label);
 		$this->attr('data-fst', 'form-control-text');
 		$this->attr('type', 'text');
@@ -45,7 +45,7 @@ class FormTextControl extends FormInputControl {
 	 * 
 	 * @return string HTML code
 	 */
-	public function __toString () {
+	public function __toString () : string {
 		if (!$this->datalist)
 			return parent::__toString();
 		$this->attr('list', $this->attr['id'] . '-datalist');
@@ -65,7 +65,7 @@ class FormTextControl extends FormInputControl {
 	 *
 	 * @return string Text input that was entered into control
 	 */
-	public function data () {
+	public function data () : mixed {
 		if (parent::data())
 			switch ($this->case) {
 				case 'lower': return strtolower(parent::data());
@@ -80,7 +80,7 @@ class FormTextControl extends FormInputControl {
 	 * @param array $datalist Autocomplete strings
 	 * @return FormTextControl This FormControl object
 	 */
-	public function datalist ($datalist)
+	public function datalist (array $datalist) : FormTextControl
 		{ $this->datalist = $datalist; return $this; }
 
 	/**
@@ -88,7 +88,7 @@ class FormTextControl extends FormInputControl {
 	 * 
 	 * @return string Error message, or empty string if no error
 	 */
-	public function error () {
+	public function error () : ?string {
 		$msg = parent::error();
 		if (!$msg && $this->regex && $this->data())
 			$msg = preg_match($this->regex, $this->data()) ? false : $this->regex_msg;
@@ -101,7 +101,7 @@ class FormTextControl extends FormInputControl {
 	 * @param int $length Maximim input length
 	 * @return FormTextControl This FormControl object
 	 */
-	public function maxlength ($length)
+	public function maxlength (int $length) : FormTextControl
 		{ $this->attr['maxlength'] = $length; return $this; }
 
 	/**
@@ -110,7 +110,7 @@ class FormTextControl extends FormInputControl {
 	 * @param string $placeholder Placeholder text
 	 * @return FormTextControl This FormControl object
 	 */
-	public function placeholder ($placeholder)
+	public function placeholder (string $placeholder) : FormTextControl
 		{ $this->attr['placeholder'] = $placeholder; return $this; }
 
 	/**
@@ -119,7 +119,7 @@ class FormTextControl extends FormInputControl {
 	 * @param int $size Size of input control
 	 * @return FormTextControl This FormControl object
 	 */
-	public function size ($size) { $this->attr['size'] = $size; return $this; }
+	public function size (int $size) : FormTextControl { $this->attr['size'] = $size; return $this; }
 
 	/**
 	 * Set regular expression for validation.
@@ -133,7 +133,7 @@ class FormTextControl extends FormInputControl {
 	 * @param string $regex_msg Error message text
 	 * @return FormTextControl This FormControl object
 	 */
-	public function regex ($regex, $regex_msg) {
+	public function regex (string $regex, string $regex_msg) : FormTextControl {
 		$this->regex = $regex;
 		$this->regex_msg = $regex_msg;
 		return $this;
@@ -147,7 +147,7 @@ class FormTextControl extends FormInputControl {
 	 *
 	 * @return FormTextControl This FormControl object
 	 */
-	public function tolower () { $this->case = 'lower'; return $this; }
+	public function tolower () : FormTextControl { $this->case = 'lower'; return $this; }
 
 	/**
 	 * Convert text input to uppercase
@@ -157,5 +157,5 @@ class FormTextControl extends FormInputControl {
 	 *
 	 * @return FormTextControl This FormControl object
 	 */
-	public function toupper () { $this->case = 'upper'; return $this; }
+	public function toupper () : FormTextControl { $this->case = 'upper'; return $this; }
 }

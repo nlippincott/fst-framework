@@ -21,12 +21,10 @@ class FormImageUpload extends FormFileUpload {
 
 	/**
 	 * Constructor.
-	 *
-	 * @param string $name Name of the file upload control
 	 */
-	public function __construct ($name) {
+	public function __construct (array $fileinfo) {
 
-		parent::__construct($name);
+		parent::__construct($fileinfo);
 
 		// Determine image type
 		if ($this->type == 'image/svg+xml')
@@ -57,7 +55,7 @@ class FormImageUpload extends FormFileUpload {
 	 * @param mixed $dim Max scaling dimension, or dimension options array
 	 * @return string Image file contents, base64-encoded
 	 */
-	public function base64 ($dim=false)
+	public function base64 (mixed $dim=false) : string
 		{ return base64_encode($this->read($dim)); }
 
 	/**
@@ -82,7 +80,7 @@ class FormImageUpload extends FormFileUpload {
 	 * @param mixed $dim Max scaling dimension, or dimension options array
 	 * @return \GdImage Image resource
 	 */
-	public function image ($dim=false) {
+	public function image (mixed $dim=false) : ?\GdImage {
 		switch ($this->imagetype) {
 		case 'gif':
 			$img = imagecreatefromgif($this->tmp_name);
@@ -119,7 +117,7 @@ class FormImageUpload extends FormFileUpload {
 			$img = imagecreatefrompng($this->tmp_name);
 			break;
 		default:
-			return false;
+			return null;
 		}
 
 		// If no scaling option, return the image resource.
@@ -173,7 +171,7 @@ class FormImageUpload extends FormFileUpload {
 			$width, $height, $width1, $height1);
 
 		// Destroy original image resource and return scaled resource.
-		imagedestroy($img);
+		// imagedestroy($img); // deprecated
 		return $img2;
 	}
 
@@ -188,7 +186,7 @@ class FormImageUpload extends FormFileUpload {
 	 * @param mixed $dim Max scaling dimension, or dimension options array
 	 * @return string Image file contents
 	 */
-	public function read ($dim=false) {
+	public function read (mixed $dim=false) : string {
 		// If not scaled or if an svg, just get uploaded file contents
 		if (!$dim || $this->imagetype == 'svg')
 			return parent::read();
@@ -219,9 +217,9 @@ class FormImageUpload extends FormFileUpload {
 	 *
 	 * @param string $path Path for saving file
 	 * @param mixed $dim Max scaling dimension, or dimension options array
-	 * @return int Image creation status
+	 * @return bool Image creation status
 	 */
-	public function save ($path, $dim=false) {
+	public function save (string $path, mixed $dim=false) : bool {
 		// If not scaled or if an svg, just copy the uploaded file
 		if (!$dim || $this->imagetype == 'svg')
 			$ret = copy($this->tmp_name, $path);
@@ -255,7 +253,7 @@ class FormImageUpload extends FormFileUpload {
 	 * @param mixed $dim Max scaling dimension, or dimension options array
 	 * @return string Image source string
 	 */
-	public function src ($dim=false) {
+	public function src (mixed $dim=false) : string {
 		return "data:{$this->type};base64," . $this->base64($dim);
 	}
 }

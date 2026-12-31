@@ -16,7 +16,7 @@ namespace FST;
 class FormSubmitControl extends FormInputControl {
 
 	/** @ignore */
-	protected $cancel=false;
+	protected ?string $cancel=null;
 
 	/**
 	 * Control constructor.
@@ -28,7 +28,7 @@ class FormSubmitControl extends FormInputControl {
 	 * @param string $name Control name ("name" attribute in HTML)
 	 * @param string $init Text to appear on submit button (default "Submit")
 	 */
-	public function __construct ($form, $name, $init='Submit') {
+	public function __construct (Form $form, string $name, string $init='Submit') {
 		parent::__construct($form, $name, '');
 		$this->attr('data-fst', 'form-control-submit');
 		$this->attr('type', 'submit');
@@ -41,7 +41,7 @@ class FormSubmitControl extends FormInputControl {
 	 * 
 	 * @return string HTML code
 	 */
-	public function __toString () {
+	public function __toString () : string {
 
 		ob_start();
 
@@ -61,7 +61,7 @@ class FormSubmitControl extends FormInputControl {
 	 * @param string $text Text to appear on cancel button
 	 * @return FormSubmitControl This FormControl object
 	 */
-	public function cancel ($text='Cancel')
+	public function cancel (string $text='Cancel') : FormSubmitControl
 		{ $this->cancel = $text; return $this; }
 
 	/**
@@ -69,21 +69,7 @@ class FormSubmitControl extends FormInputControl {
 	 *
 	 * There are no errors associated with this control.
 	 *
-	 * @return bool False, to indicate no error
+	 * @return string null, to indicate no error
 	 */
-	public function error () { return false; }
-
-	/**
-	 * Set control to ok/cancel format
-	 *
-	 * Sets up the control to include a cancel button. Also labels the submit
-	 * button as "OK" (or value supplied) and the cancel button as "Cancel"
-	 * (or value supplied).
-	 *
-	 * @param string $ok Text for OK button
-	 * @param string $cancel Text for Cancel button
-	 * @return FormSubmitControl This FormControl object
-	 */
-	public function okcancel ($ok='OK', $cancel='Cancel')
-		{ $this->init($ok); $this->cancel($cancel); return $this; }
+	public function error () : ?string { return null; }
 }

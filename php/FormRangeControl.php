@@ -25,7 +25,7 @@ class FormRangeControl extends FormInputControl {
 	 * @param string $name Control name ("name" attribute in HTML)
 	 * @param string $label Control label (or other value, see description)
 	 */
-	public function __construct ($form, $name, $label='') {
+	public function __construct (Form $form, string $name, string $label='') {
 		parent::__construct($form, $name, $label);
 		$this->attr('data-fst', 'form-control-range');
 		$this->attr('type', 'range');
@@ -39,7 +39,7 @@ class FormRangeControl extends FormInputControl {
 	 *
 	 * @return int Form data value
 	 */
-	public function data ()
+	public function data () : int
 		{ return parent::data() === null ? null : (int)parent::data(); }
 
 	/**
@@ -47,7 +47,7 @@ class FormRangeControl extends FormInputControl {
 	 * 
 	 * @return string Error message, or empty string if no error
 	 */
-	public function error () {
+	public function error () : ?string {
 		$msg = parent::error();
 		if (!$msg) {
 			$val = $this->data();
@@ -67,7 +67,7 @@ class FormRangeControl extends FormInputControl {
 	 * @param int $max Maximum value
 	 * @return FormRangeControl This FormControl object
 	 */
-	public function max ($max) { $this->attr('max', (int)$max); return $this; }
+	public function max (int $max) : FormRangeControl { $this->attr('max', (int)$max); return $this; }
 
 	/**
 	 * Set minimum value for range.
@@ -75,7 +75,7 @@ class FormRangeControl extends FormInputControl {
 	 * @param int $min Minimum value
 	 * @return FormRangeControl This FormControl object
 	 */
-	public function min ($min) { $this->attr('min', (int)$min); return $this; }
+	public function min (int $min) : FormRangeControl { $this->attr('min', (int)$min); return $this; }
 
 	/**
 	 * Set step attribute.
@@ -83,6 +83,6 @@ class FormRangeControl extends FormInputControl {
 	 * @param int $step Step value
 	 * @return FormRangeControl This FormControl object
 	 */
-	public function step ($step)
+	public function step (int $step) : FormRangeControl
 		{ $this->attr('step', (int)$step); return $this; }
 }
