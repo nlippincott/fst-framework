@@ -53,7 +53,7 @@ class FormLabel {
 	 */
 	public function __toString () : string {
 		$label = $this->html ? $this->label : htmlspecialchars($this->label);
-		return $this->control ? ('<label for="' . $this->control->id() . '">' . $label . '</label>') : ('<label>' . $label . '</label>');
+		return '<label for="' . $this->control->id() . '">' . $label . '</label>';
 	}
 
 	/**

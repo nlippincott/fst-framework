@@ -108,9 +108,9 @@ abstract class MySQLModel {
 	/**
 	 * Constructs a new document.
 	 * 
-	 * @param mixed $properties Associative array or object of initial properties (optional)
+	 * @param array|object|null $properties Associative array or object of initial properties (optional)
 	 */
-	public function __construct (mixed $properties=null) {
+	public function __construct (array|object|null $properties=null) {
 		
 		// Determine the calling class
 		$cls = get_called_class();
@@ -185,7 +185,7 @@ abstract class MySQLModel {
 	// Provides for cloning of objects. A cloned object is a copy but is
 	// not saved.
 	/** @ignore */
-	public function __clone () { $this->__id = null; }
+	public function __clone () : void { $this->__id = null; }
 
 	// Magic method to get properties of the object that are not already
 	// defined. Property '_id' may be retrieved which is a copy of the
@@ -461,12 +461,9 @@ abstract class MySQLModel {
 	 * corresponding value. If an object, the object is converted to an
 	 * associative array and the array logic is used.
 	 *
-	 * @param mixed $properties Associative array or object of key/value pairs
+	 * @param array|object $properties Associative array or object of key/value pairs
 	 */
-	public function set (mixed $properties) : void {
-
-		if (!is_array($properties) && !is_object($properties))
-			throw new UsageException('Argument to MySQL::set must be array or object');
+	public function set (array|object $properties) : void {
 
 		foreach (is_object($properties) ? get_object_vars($properties) : $properties as $k=>$v)
 			if (preg_match('/^[a-z]\w*$/i', $k))
@@ -492,10 +489,10 @@ abstract class MySQLModel {
 	/**
 	 * Get count of records.
 	 * 
-	 * @param mixed $whr WHERE query clause as string or array (optional)
+	 * @param string|array|null $whr WHERE query clause as string or array (optional)
 	 * @return int Number of records
 	 */
-	static public function count (mixed $whr=null) : int {
+	static public function count (string|array|null $whr=null) : int {
 		$sql = 'select count(*) as cnt from `' . static::_table() . '`';
 		$args = false;
 		if ($whr) {
@@ -521,10 +518,10 @@ abstract class MySQLModel {
 	 * from which the values are taken.
 	 * 
 	 * @param string $fld Field name
-	 * @param mixed $whr WHERE query clause as string or array (optional)
+	 * @param string|array|null $whr WHERE query clause as string or array (optional)
 	 * @return mixed[] Array of distinct values for the given field
 	 */
-	static public function distinct (string $fld, mixed $whr=null) : array {
+	static public function distinct (string $fld, string|array|null $whr=null) : array {
 
 		// Build the SELECT statement
 		$sql = 'select distinct `' . $fld . '` from `' . static::_table() . '`';
@@ -560,7 +557,7 @@ abstract class MySQLModel {
 	 * @param mixed $id Primary key value
 	 * @return MySQLModel Object of the called class
 	 */
-	static public function find (mixed $id) : MySQLMOdel {
+	static public function find (mixed $id) : MySQLModel {
 		$doc = static::find_one([ '`' . static::$key . '`=?', $id ]);
 		if (!$doc)
 			throw new NotFoundException(static::_table() . '.' . static::$key . "=$id");
@@ -583,13 +580,13 @@ abstract class MySQLModel {
 	 * only those columns will be retrieved from the database records.
 	 * When this option is used, the document becomes read-only.
 	 * 
-	 * @param mixed $whr Condition to be used as the WHERE clause
+	 * @param string|array|null $whr Condition to be used as the WHERE clause
 	 * @param string $srt Order or record retrieval (optional)
 	 * @param int $skp Number of records to skip (optional)
 	 * @param string $cols Columns to be included (optional)
 	 * @return MySQLModel|null Object of called class, or null
 	 */
-	static public function find_one (mixed $whr, ?string $srt=null, ?int $skp=null, ?string $cols=null) : ?MySQLModel {
+	static public function find_one (string|array|null $whr, ?string $srt=null, ?int $skp=null, ?string $cols=null) : ?MySQLModel {
 		$objs = static::find_all($whr, $srt, 1, $skp, $cols);
 		return count($objs) ? $objs[0] : null;
 	}
@@ -605,14 +602,14 @@ abstract class MySQLModel {
 	 * only those columns will be retrieved from the database records.
 	 * When this option is used, the document becomes read-only.
 	 *
-	 * @param mixed $whr WHERE query clause as string or array (optional)
+	 * @param string|array|null $whr WHERE query clause as string or array (optional)
 	 * @param string $srt ORDER BY query clause (optional)
 	 * @param int $lim Maximum number of records to return (optional)
 	 * @param int $skp Number of records to skip (optional)
 	 * @param string $cols Columns to be included (optional)
 	 * @return MySQLModel[] Array of objects represeting requested records
 	 */
-	static public function find_all (mixed $whr=null, ?string $srt=null, ?int $lim=null, ?int $skp=null, ?string $cols=null) : array {
+	static public function find_all (string|array|null $whr=null, ?string $srt=null, ?int $lim=null, ?int $skp=null, ?string $cols=null) : array {
 
 		// Columns to be retrieved
 		$cols = $cols === null ? '*' : implode(',', array_map(function (string $c) { return '`' . trim($c) . '`'; }, explode(',', $cols)));
@@ -671,9 +668,9 @@ abstract class MySQLModel {
 	 * the first element is the SQL statement with placeholders, and the
 	 * remaining elements are arguments.
 	 *
-	 * @param mixed $sql An SQL query
+	 * @param string|array $sql An SQL query
 	 */
-	static public function find_where_in (mixed $sql) : array {
+	static public function find_where_in (string|array $sql) : array {
 		$where = is_array($sql) ? $sql : [ $sql ];
 		$where[0] = '`' . static::$key . '` in (' . $where[0] . ')';
 		return static::find_all($where);

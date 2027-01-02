@@ -80,98 +80,137 @@ class FormImageUpload extends FormFileUpload {
 	 * @param mixed $dim Max scaling dimension, or dimension options array
 	 * @return \GdImage Image resource
 	 */
+
 	public function image (mixed $dim=false) : ?\GdImage {
+
+		// Create image resource from uploaded file
 		switch ($this->imagetype) {
-		case 'gif':
-			$img = imagecreatefromgif($this->tmp_name);
-			break;
-		case 'jpeg':
-			$img = imagecreatefromjpeg($this->tmp_name);
-			// Using '@' due to 'illegal IFD size' warning in exif_read_data
+			case 'gif':
+				$img = imagecreatefromgif($this->tmp_name);
+				break;
+
+			case 'jpeg':
+				$img = imagecreatefromjpeg($this->tmp_name);
+				break;
+
+			case 'png':
+				$img = imagecreatefrompng($this->tmp_name);
+				break;
+
+			default:
+				return null;
+		}
+
+		// Verify image creation
+		if (!($img instanceof \GdImage))
+			return null;
+
+		// Correct JPEG orientation using EXIF data
+		if ($this->imagetype == 'jpeg') {
+			// Using '@' due to occasional EXIF warnings
 			$exif = @exif_read_data($this->tmp_name);
+
 			if (isset($exif['Orientation'])) {
 				switch ($exif['Orientation']) {
 					case 2:
-						imageflip($img, IMG_FLIP_HORIZONTAL);
+						if (!imageflip($img, IMG_FLIP_HORIZONTAL))
+							return null;
 						break;
+
 					case 3:
 						$img = imagerotate($img, 180, 0);
 						break;
+
 					case 5:
 						$img = imagerotate($img, -90, 0);
-						imageflip($img, IMG_FLIP_HORIZONTAL);
+						if (!($img instanceof \GdImage))
+							return null;
+						if (!imageflip($img, IMG_FLIP_HORIZONTAL))
+							return null;
 						break;
+
 					case 6:
 						$img = imagerotate($img, -90, 0);
 						break;
+
 					case 7:
 						$img = imagerotate($img, 90, 0);
-						imageflip($img, IMG_FLIP_HORIZONTAL);
+						if (!($img instanceof \GdImage))
+							return null;
+						if (!imageflip($img, IMG_FLIP_HORIZONTAL))
+							return null;
 						break;
+
 					case 8:
 						$img = imagerotate($img, 90, 0);
+						break;
 				}
+
+				if (!($img instanceof \GdImage))
+					return null;
 			}
-			break;
-		case 'png':
-			$img = imagecreatefrompng($this->tmp_name);
-			break;
-		default:
-			return null;
 		}
 
-		// If no scaling option, return the image resource.
+		// If no scaling option, return the image resource
 		if (!$dim)
 			return $img;
 
-		// Get width and height of uploaded image
+		// Get original image dimensions
 		$width1 = imagesx($img);
 		$height1 = imagesy($img);
 
-		// Determine width and height for resizing
+		// Determine requested scaling dimensions
 		if (is_array($dim)) {
-			$width = isset($options['width']) ?
-				(int)$options['width'] : false;
-			$height = isset($options['height']) ?
-				(int)$options['height'] : false;
-			$upsize = isset($options['upsize']) ?
-				(bool)$options['upsize'] : false;
+			$width = isset($dim['width']) ? (int)$dim['width'] : 0;
+			$height = isset($dim['height']) ? (int)$dim['height'] : 0;
+			$upsize = isset($dim['upsize']) ? (bool)$dim['upsize'] : false;
 		}
 		else {
 			if ($width1 > $height1) {
 				$width = (int)$dim;
-				$height = false;
+				$height = 0;
 			}
 			else {
+				$width = 0;
 				$height = (int)$dim;
-				$width = false;
 			}
 			$upsize = false;
 		}
 
-		// Determine width and height for scaled image
-		if (!$height) // only width provided, determine height
-			$height = (int)($height1 * $width / $width1);
-		else if (!$width) // only height provided, determine width
-			$width = (int)($width1 * $height / $height1);
-
-		// If image smaller than resize dimensions and upsize option is false,
-		//	return original image.
-		if ($width1 <= $width && $height1 <= $height)
+		// Validate scaling dimensions
+		if ($width <= 0 && $height <= 0)
 			return $img;
 
-		// Create image resource for scaled image
+		if ($width <= 0)
+			$width = (int)($width1 * $height / $height1);
+		else if ($height <= 0)
+			$height = (int)($height1 * $width / $width1);
+
+		if ($width <= 0 || $height <= 0)
+			return null;
+
+		// Do not enlarge image unless explicitly requested
+		if (!$upsize && $width >= $width1 && $height >= $height1)
+			return $img;
+
+		// Create scaled image resource
 		$img2 = imagecreatetruecolor($width, $height);
+
+		if (!($img2 instanceof \GdImage))
+			return null;
+
+		// Preserve transparency in PNG images
 		if ($this->imagetype == 'png') {
-			// Preserve transparency in png's
 			imagealphablending($img2, false);
 			imagesavealpha($img2, true);
 		}
-		imagecopyresampled($img2, $img, 0, 0, 0, 0,
-			$width, $height, $width1, $height1);
 
-		// Destroy original image resource and return scaled resource.
-		// imagedestroy($img); // deprecated
+		if (!imagecopyresampled(
+			$img2, $img, 0, 0, 0, 0,
+			$width, $height, $width1, $height1
+		))
+			return null;
+
 		return $img2;
 	}
 

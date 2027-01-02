@@ -145,8 +145,17 @@ class Form {
 	 * @param string $name Field name
 	 * @return object|null FormControl-derived object or null
 	 */
-	public function ctrl ($name) : FormControl
-		{ return isset($this->fld[$name]) ? $this->fld[$name] : false; }
+	public function ctrl (string $name) : ?FormControl
+		{ return $this->fld[$name] ?? null; }
+
+	/**
+	 * Determine if control exists with the given name.
+	 *
+	 * @param string $name Field name
+	 * @return bool Control with name exists
+	 */
+	public function has (string $name) : bool
+		{ return isset($this->fld[$name]); }
 
 	/**
 	 * Produce HTML code for the form.
@@ -266,7 +275,12 @@ class Form {
 	 * @param string $name Attribute name
 	 * @param string $value Attribute value
 	 */
-	public function attr (string $name, mixed $value) : void{ $this->attr[$name] = $value; }
+	public function attr (string $name, mixed $value) : void {
+		if ($value === null)
+			unset($this->attr[$name]);
+		else
+			$this->attr[$name] = $value;
+	}
 
 	/**
 	 * Get submitted form data.
@@ -348,9 +362,8 @@ class Form {
 	 *
 	 * @param mixed $data Array or object for initializing form values
 	 */
-	public function init (array $data) : void {
-		if (!is_array($data) && !is_object($data))
-			throw new UsageException('Parameter 1 is not an array or object');
+	public function init (array|object $data) : void {
+
 		if (is_array($data)) {
 			foreach ($data as $name=>$value)
 				if (isset($this->fld[$name]))

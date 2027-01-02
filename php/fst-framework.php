@@ -74,13 +74,13 @@ FST\Form::register('note', 'FST\FormNoteControl');
 require 'FormSubmitControl.php';
 FST\Form::register('submit', 'FST\FormSubmitControl');
 
-//require 'FormRangeControl.php'; // Experimental
-//Form::register('range', 'FormRangeControl');
+require 'FormRangeControl.php'; // Experimental
+FST\Form::register('range', 'FST\FormRangeControl');
 
 require 'FormFileControl.php';
 require 'FormFileUpload.php';
 FST\Form::register('file', 'FST\FormFileControl');
 
-require 'FormImageControl.php';
 require 'FormImageUpload.php';
+require 'FormImageControl.php';
 FST\Form::register('image', 'FST\FormImageControl');

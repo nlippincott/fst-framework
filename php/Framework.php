@@ -144,7 +144,7 @@ class Framework {
 	 * @param mixed $value Set value for option (optional)
 	 * @return mixed Option value
 	 */
-	public static function config (string $opt, mixed $value=null) : array|string|null {
+	public static function config (string $opt, mixed $value=null) : mixed {
 		if (isset($value))
 			self::$_cfg[$opt] = $value;
 		return isset(self::$_cfg[$opt]) ? self::$_cfg[$opt] : null;

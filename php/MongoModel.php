@@ -103,7 +103,7 @@ abstract class MongoModel {
 	 * be specified as an associative array. Each key in the array is assigned
 	 * as a property of the object.
 	 *
-	 * @param mixed $properties Associative array or object of initial properties (optional)
+	 * @param array|object|null $properties Associative array or object of initial properties (optional)
 	 */
 	public function __construct (array|object|null $properties=null)
 		{ if ($properties) $this->set($properties); }
@@ -151,7 +151,7 @@ abstract class MongoModel {
 	// Provides for cloning of objects. A cloned object is a copy but is
 	// unsaved in the collection.
 	/** @ignore */
-	public function __clone () { $this->_id = null; }
+	public function __clone () : void { $this->_id = null; }
 
 	// Magic method to get properties of the object that are not directly
 	// saved in the document. Property 'id' is the string representation of
@@ -218,7 +218,7 @@ abstract class MongoModel {
 			return isset($this->_id);
 		}
 		if (method_exists($this, "get_$fld"))
-			return $this->{"get_$fld"} !== null;
+			return $this->{"get_$fld"}() !== null;
 		if (array_key_exists($fld, $this->__dyn))
 			return $this->__dyn[$fld] !== null;
 		return false;
@@ -297,7 +297,7 @@ abstract class MongoModel {
 	}
 
 	/** @ignore */
-	static public function __callStatic (string $fcn, array $args) : MongoModel|array|int {
+	static public function __callStatic (string $fcn, array $args) : MongoModel|array|int|null {
 		// Implements 'find_by_*' and 'find_all_by_*' and 'count_by_*' static
 		//	methods.
 
@@ -430,12 +430,9 @@ abstract class MongoModel {
 	 * corresponding value. If an object, the object is converted to an
 	 * associative array and the array logic is used.
 	 *
-	 * @param mixed $properties Associative array or object of key/value pairs
+	 * @param array|object $properties Associative array or object of key/value pairs
 	 */
-	public function set (mixed $properties) : void {
-
-		if (!is_array($properties) && !is_object($properties))
-			throw new UsageException('Argument to Mongo::set must be array or object');
+	public function set (array|object $properties) : void {
 
 		foreach (is_object($properties) ? get_object_vars($properties) : $properties as $k=>$v)
 			if (preg_match('/^[a-z]\w*$/i', $k))
@@ -510,16 +507,16 @@ abstract class MongoModel {
 	 * and an empty query is not permitted. To delete all documents in the
 	 * collection, pass the query parameter as true.
 	 *
-	 * @param array $qry Query for qualifying documents
+	 * @param array|true $qry Query for qualifying documents
 	 */
-	static public function delete_all (mixed $qry) : void {
+	static public function delete_all (array|true $qry) : void {
 
 		if ($qry === true)
 			// Delete all documents in the collection
 			$qry = [];
 		else {
 			// Ensure a query is given (invalid if no criteria).
-			if (!is_array($qry) || !count($qry))
+			if (is_array($qry) && !count($qry))
 				throw new UsageException('Query required for delete_all');
 			// Convert references in query.
 			$qry = static::_query($qry);
@@ -599,7 +596,7 @@ abstract class MongoModel {
 	 * @param mixed $prj Projection properties (optional)
 	 * @return MongoModel|null Document object or null
 	 */
-	static public function find_one (?array $qry=null, mixed $srt=null, ?int $skp=null, mixed $prj=null) : ?MongoModel {
+	static public function find_one (?array $qry=null, string|array|null $srt=null, ?int $skp=null, string|array|null $prj=null) : ?MongoModel {
 		$objs = static::find_all($qry, $srt, 1, $skp, $prj);
 		return count($objs) ? $objs[0] : null;
 	}
@@ -640,7 +637,7 @@ abstract class MongoModel {
 	 * @param mixed $prj Projection properties (optional)
 	 * @return MongoModel[] Array of document objects
 	 */
-	static public function find_all (?array $qry=null, mixed $srt=null, ?int $lim=null, ? int $skp=null, mixed $prj=null) : array {
+	static public function find_all (?array $qry=null, string|array|null $srt=null, ?int $lim=null, ?int $skp=null, string|array|null $prj=null) : array {
 
 		// Convert references in query.
 		$qry = static::_query($qry);
@@ -717,7 +714,7 @@ abstract class MongoModel {
 
 	// Helper method to initialize properties from an associative array.
 	/** @ignore */
-	private function _init ($doc=[]) : void {
+	private function _init (array $doc=[]) : void {
 
 		// Set object id.
 		$this->_id = isset($doc['_id']) ? $doc['_id'] : null;
@@ -756,8 +753,6 @@ abstract class MongoModel {
 
 		// Ensure query is given as an array or as null.
 		if (!$qry) $qry = [];
-		if (!is_array($qry))
-			throw new UsageException('Query must be an array');
 
 		// Convert any references in query.
 		foreach ($qry as $k=>$v) {

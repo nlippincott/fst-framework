@@ -68,13 +68,13 @@ class NameValueTable extends TableEngine {
 	protected function columns () : array { return [ 'name', 'value' ]; }
 
 	/** @ignore */
-	protected function cell ($row, $col) : string { return $row[$col]; }
+	protected function cell (mixed $row, mixed $col) : string { return $row[$col]; }
 	/** @ignore */
-	protected function cell_class ($row, $col) : string { return $col; }
+	protected function cell_class (mixed $row, mixed $col) : string { return $col; }
 	/** @ignore */
-	protected function head ($col) : string { return $this->header[$col]; }
+	protected function head (mixed $col) : string { return $this->header[$col]; }
 	/** @ignore */
-	protected function row_class ($row) : string { return $row['class']; }
+	protected function row_class (mixed $row) : string { return $row['class']; }
 	/** @ignore */
 	protected function table_class () : string { return $this->class; }
 }

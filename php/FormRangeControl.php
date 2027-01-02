@@ -12,6 +12,8 @@ namespace FST;
 
 /*
  * Number range control (experimental).
+ * 
+ * The range control always supplies a value, so the required attribute has no practical effect.
  */
 class FormRangeControl extends FormInputControl {
 
@@ -39,8 +41,10 @@ class FormRangeControl extends FormInputControl {
 	 *
 	 * @return int Form data value
 	 */
-	public function data () : int
-		{ return parent::data() === null ? null : (int)parent::data(); }
+	public function data () : ?int {
+		$data = parent::data();
+		return $data === null ? null : (int)$data;
+	}
 
 	/**
 	 * Get error message associated with this control.
@@ -49,15 +53,21 @@ class FormRangeControl extends FormInputControl {
 	 */
 	public function error () : ?string {
 		$msg = parent::error();
+
 		if (!$msg) {
-			$val = $this->data();
-			if (!preg_match('/^\d+$/', $val))
-				$msg = 'Number required';
-			else if ($val < $this->attr['min'])
-				$msg = 'Number out of range';
-			else if ($val > $this->attr['max'])
-				$msg = 'Number out of range';
+			$data = parent::data();
+
+			if ($data !== null) {
+				if (!preg_match('/^-?\d+$/', $data))
+					$msg = 'Number required';
+				else {
+					$val = (int)$data;
+					if ($val < $this->attr['min'] || $val > $this->attr['max'])
+						$msg = 'Number out of range';
+				}
+			}
 		}
+
 		return $msg;
 	}
 

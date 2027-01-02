@@ -42,7 +42,7 @@ class FormImageControl extends FormFileControl {
 	 *
 	 * This function returns a FormImageUpload object for the uploaded file.
 	 * If the multiple option is used, an array of FormImageUpload objects is
-	 * returned. If no file is uploaded, this function returns false if the
+	 * returned. If no file is uploaded, this function returns null if the
 	 * multiple option is not used, or an empty array if the multiple option
 	 * is used.
 	 *
@@ -53,7 +53,7 @@ class FormImageControl extends FormFileControl {
 	 * @param string $type Class name for returned object(s)
 	 * @return FormImageUpload|FormImageUpload[]|false FormImageUpload object or array of FormImageUpload objects
 	 */
-	public function data (string $type='\FST\FormImageUpload') : array
+	public function data (string $type='\FST\FormImageUpload') : FormImageUpload|array|null
 		{ return parent::data($type); }
 
 	/**

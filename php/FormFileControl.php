@@ -84,7 +84,7 @@ class FormFileControl extends FormInputControl {
 	 *
 	 * This function returns a FormFileUpload object for the uploaded file.
 	 * If the multiple option is used, an array of FormFileUpload objects is
-	 * returned. If no file is uploaded, this function returns false if the
+	 * returned. If no file is uploaded, this function returns null if the
 	 * multiple option is not used, or an empty array if the multiple option
 	 * is used.
 	 *
@@ -175,7 +175,7 @@ class FormFileControl extends FormInputControl {
 	 * @param string $extmsg Error message if upload extension does not match
 	 * @return FormFileControl This FormControl object
 	 */
-	public function type (string $ext, ?string $extmsg=null) {
+	public function type (string $ext, ?string $extmsg=null) : FormFileControl {
 		$this->attr('data-fst-type', $ext);
 		$this->ext = explode(',', strtolower($ext));
 		$this->extmsg = $extmsg; // TODO: Appropriate for this to be null?

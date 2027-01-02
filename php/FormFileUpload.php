@@ -68,7 +68,7 @@ class FormFileUpload {
 	 * @param string $name Information field name
 	 * @return string|int Information field value
 	 */
-	public function __get ($name) : mixed {
+	public function __get (string $name) : mixed {
 		if (!isset($this->fileinfo[$name]))
 			throw new UsageException(get_class($this) . ": Invalid fileinfo property, $name");
 		return $this->fileinfo[$name];

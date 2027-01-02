@@ -252,7 +252,7 @@ abstract class FormControl {
 	 * @param string $label Label text, if called to set the label (optional)
 	 * @return FormControl|FormLabel|null FormLabel object, this FormControl object, or null
 	 */
-	public function label (string $label=null) : FormControl|FormLabel|null {
+	public function label (?string $label=null) : FormControl|FormLabel|null {
 		if ($label !== null) {
 			$this->label = new FormLabel($label, $this);
 			return $this;
@@ -316,7 +316,7 @@ abstract class FormControl {
 	 */
 	public function removeClass (string $classname) : FormControl {
 		if (isset($this->attr['class'])) {
-			$classes = [];
+			$classes = explode(' ', $this->attr['class']);
 			$idx = array_search($classname, $classes);
 			if ($idx !== false)
 				array_splice($classes, $idx, 1);

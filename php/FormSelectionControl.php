@@ -131,7 +131,7 @@ class FormSelectionControl extends FormControl {
 	 * @param mixed $val Initial value
 	 * @return FormSelectionControl This FormControl object
 	 */
-	public function init (mixed $val) : FormSelectionControl { $this->value = $val; return $this; }
+	public function init (mixed $val) : FormSelectionControl { $this->value = $val ?? ''; return $this; }
 
 	/**
 	 * Set available options for the control.
@@ -173,7 +173,7 @@ class FormSelectionControl extends FormControl {
 	 * @param string $group Title for options group (optional)
 	 * @return FormSelectionControl This FormControl object
 	 */
-	public function options (array $opt, ?bool $assoc=null, ?string $group=null) : FormSelectionControl {
+	public function options (array $opt, bool|string|null $assoc=null, ?string $group=null) : FormSelectionControl {
 
 		if (!is_array($opt))
 			throw new UsageException('Parameter 1 is not an array');

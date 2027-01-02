@@ -109,7 +109,7 @@ class FormMultipleControl extends FormControl {
 	 * @param bool $check Generate as checkboxes (default true)
 	 * @return FormMultipleControl This FormControl object
 	 */
-	public function checkbox ($check=true) : FormMultipleControl
+	public function checkbox (bool $check=true) : FormMultipleControl
 		{ $this->check = $check; return $this; }
 
 	/**
@@ -129,7 +129,7 @@ class FormMultipleControl extends FormControl {
 	/**
 	 * Get error message associated with this control.
 	 *
-	 * @return Error message string, or false if no error
+	 * @return string Error message string, or null if no error
 	 */
 	public function error () : ?string {
 		return $this->is_required() && !($this->implode ? strlen($this->data()) : count($this->data())) ? 'Value required' : null;
@@ -151,9 +151,10 @@ class FormMultipleControl extends FormControl {
 	public function init (mixed $val) : FormMultipleControl {
 		if (is_array($val))
 			$this->value = $val;
+		else if (is_string($val))
+			$this->value = array_map('trim', explode("\n", trim($val)));
 		else
-			$this->value[] = $val;
-		$this->value = is_array($val) ? $val : array_map('trim', explode("\n", trim($val)));
+			$this->value = [$val];
 		return $this;
 	}
 
@@ -208,10 +209,7 @@ class FormMultipleControl extends FormControl {
 	 * @param mixed $assoc Define interpretation of $opt parameter (optional)
 	 * @return FormMultipleControl This FormControl object
 	 */
-	public function options (array $opt, ?bool $assoc=null) : FormMultipleControl {
-
-		if (!is_array($opt))
-			throw new UsageException('Parameter 1 is not an array');
+	public function options (array $opt, bool|string|null $assoc=null) : FormMultipleControl {
 
 		// If $assoc not given, set to true or false based on $opt key values
 		if ($assoc === null)

@@ -31,7 +31,7 @@ final class Mongo {
 	/** @ignore */
 	static private ?\MongoDB\Driver\Manager $_manager = null; // Mongo database manager
 	/** @ignore */
-	static private $_uri = 'mongodb://localhost'; // Authentication URI
+	static private string $_uri = 'mongodb://localhost'; // Authentication URI
 
 	/**
 	 * Provides authorization string to database manager.
@@ -46,7 +46,7 @@ final class Mongo {
 	 * @param string $auth Authenticaion database (optional)
 	 * @param string $host Authentication database host name (optional)
 	 */
-	static public function auth (string $user, string $pass, string $auth='admin', string $host='localhost')
+	static public function auth (string $user, string $pass, string $auth='admin', string $host='localhost') : void
 		{ static::$_uri = "mongodb://$user:$pass@$host/$auth"; }
 
 	/**
@@ -62,7 +62,7 @@ final class Mongo {
 	 * @param $alias string Database alias name
 	 * @param $database string Database name (optional)
 	 */
-	static public function database (string $alias, ?string $database=null) {
+	static public function database (string $alias, ?string $database=null) : void {
 		if (!$database)
 			$database = $alias;
 		if (array_key_exists($alias, static::$_databases))
@@ -81,7 +81,7 @@ final class Mongo {
 	 * @param string $alias string Database alias
 	 * @return string Database name
 	 */
-	static public function _db (?string $alias=null) {
+	static public function _db (?string $alias=null) : string {
 		if (!$alias && static::$_database_default)
 			return static::$_database_default;
 		if (!$alias || !array_key_exists($alias, static::$_databases))
@@ -97,7 +97,7 @@ final class Mongo {
 	 *
 	 * @return \MongoDB\Driver\Manager A \\MongoDB\\Manager object
 	 */
-	static public function _mgr () {
+	static public function _mgr () : \MongoDB\Driver\Manager {
 		if (!isset(static::$_manager))
 			static::$_manager = new \MongoDB\Driver\Manager(static::$_uri);
 		return static::$_manager;

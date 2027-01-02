@@ -50,7 +50,7 @@ final class MySQL {
 	 * @param string $user Database username
 	 * @param string $pass Database password
 	 */
-	static public function auth ($user, $pass)
+	static public function auth (string $user, string $pass) : void
 		{ static::$_user = $user; static::$_user_pass = $pass; }
 
 	/**
@@ -67,7 +67,7 @@ final class MySQL {
 	 * @param string $host Database host name/address (default localhost)
 	 * @param string $engine Database engine (default mysql)
 	 */
-	static public function database (string $alias, ?string $database=null, string $host='localhost', string $engine='mysql') {
+	static public function database (string $alias, ?string $database=null, string $host='localhost', string $engine='mysql') : void {
 		if (!$database)
 			$database = $alias;
 		if (array_key_exists($alias, static::$_databases))
@@ -92,7 +92,7 @@ final class MySQL {
 	 * @param string $alias Database alias (optional)
 	 * @return string Id of the most recent insert
 	 */
-	static public function insert_id (?string $alias=null)
+	static public function insert_id (?string $alias=null) : string|false
 		{ return static::_db($alias)->lastInsertId(); }
 
 	/**
@@ -112,11 +112,11 @@ final class MySQL {
 	 *
 	 * If the $alias parameter is not given, the default database is used.
 	 *
-	 * @param mixed $sql An SQL query
+	 * @param string|array $sql An SQL query
 	 * @param string $alias Database alias (optional)
 	 * @return object[]|int Query results
 	 */
-	static public function query ($sql, $alias=null) {
+	static public function query (string|array $sql, ?string $alias=null) : array|int {
 		try {
 			if (is_array($sql)) {
 				$stmt = static::_db($alias)->prepare($sql[0]);
@@ -128,16 +128,11 @@ final class MySQL {
 		catch (\PDOException $e) {
 			throw new DatabaseException($e->getMessage());
 		}
-		try {
-			// If the query has a result set, return it as an array of
-			// anonymous objects. If no result set, this will throw an
-			// exception.
+
+		if ($stmt->columnCount() > 0)
 			return $stmt->fetchAll(\PDO::FETCH_OBJ);
-		}
-		catch (\PDOException $e) {
-			// No result set, return number of rows affected by the query.
-			return $stmt->rowCount();
-		}
+
+		return $stmt->rowCount();
 	}
 
 	/**
@@ -150,7 +145,7 @@ final class MySQL {
 	 * @param string $alias Database alias (optional)
 	 * @return \PDO PDO database object
 	 */
-	static public function _db (?string $alias=null) {
+	static public function _db (?string $alias=null) : \PDO {
 		if (!$alias && static::$_database_default)
 			return static::$_database_default;
 		if (!$alias || !array_key_exists($alias, static::$_databases))

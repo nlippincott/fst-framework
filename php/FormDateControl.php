@@ -19,6 +19,10 @@ class FormDateControl extends FormInputControl {
 	protected ?string $data = null;
 
 	/** @ignore */
+	protected bool $invalidDate = false;
+	/** @ignore */
+	protected bool $textInput = false;
+	/** @ignore */
 	protected ?string $max = null;
 	/** @ignore */
 	protected ?string $min = null;
@@ -47,17 +51,43 @@ class FormDateControl extends FormInputControl {
 	 *
 	 * @return string Date in YYYY-MM-DD format (or empty string if no input)
 	 */
-	public function data () : mixed {
+	public function data () : ?string {
 		if ($this->data === null) {
-			$this->data = parent::data();
-			if ($this->data) {
-				try {
-					$dtm = new \DateTime($this->data);
-					$this->data = $dtm->format('Y-m-d');
+			$raw = parent::data();
+
+			if ($raw !== null && $raw !== '') {
+				$this->data = $raw;
+
+				if ($this->textInput) {
+					try {
+						$dtm = new \DateTime($raw);
+						$errors = \DateTime::getLastErrors();
+
+						if ($errors !== false &&
+							($errors['warning_count'] || $errors['error_count']))
+							$this->invalidDate = true;
+						else
+							$this->data = $dtm->format('Y-m-d');
+					}
+					catch (\Exception $e) {
+						$this->invalidDate = true;
+					}
 				}
-				catch (\Exception $e) { }
+				else {
+					$dtm = \DateTime::createFromFormat('!Y-m-d', $raw);
+					$errors = \DateTime::getLastErrors();
+
+					if ($dtm === false ||
+						($errors !== false &&
+						($errors['warning_count'] || $errors['error_count'])) ||
+						$dtm->format('Y-m-d') !== $raw)
+						$this->invalidDate = true;
+					else
+						$this->data = $dtm->format('Y-m-d');
+				}
 			}
 		}
+
 		return $this->data;
 	}
 
@@ -68,12 +98,15 @@ class FormDateControl extends FormInputControl {
 	 */
 	public function error () : ?string {
 		$msg = parent::error();
+
 		if (!$msg && $this->data()) {
-			if (!preg_match('/^\d{4}-\d\d-\d\d$/', $this->data))
+			if ($this->invalidDate)
 				$msg = 'Invalid date';
-			else if (($this->min && $this->data < $this->min) || ($this->max && $this->data > $this->max))
+			else if (($this->min && $this->data < $this->min) ||
+					($this->max && $this->data > $this->max))
 				$msg = 'Date is out of range';
 		}
+
 		return $msg;
 	}
 
@@ -84,17 +117,28 @@ class FormDateControl extends FormInputControl {
 	 * @return FormDateControl This FormControl object
 	 */
 	public function init (mixed $val) : FormDateControl {
-		if ($val) {
-			if (!is_a($val, 'DateTime')) {
-				try {
-					$val = date_create("$val");
-				}
-				catch (\Exception $e) {
-					throw new UsageException('Invalid init value for date control.');
-				}
-			}
-			$this->attr('value', $val->format('Y-m-d'));
+		if ($val === '')
+			return $this;
+
+		if ($this->textInput && (is_string($val) || $val instanceof \Stringable)) {
+			$this->attr('value', (string)$val);
+			return $this;
 		}
+
+		if ($val instanceof \DateTimeInterface)
+			$dtm = $val;
+		else if (is_string($val) || $val instanceof \Stringable) {
+			try {
+				$dtm = new \DateTime((string)$val);
+			}
+			catch (\Exception $e) {
+				throw new UsageException('Invalid init value for date control.');
+			}
+		}
+		else
+			throw new UsageException('Invalid init value for date control.');
+
+		$this->attr('value', $dtm->format('Y-m-d'));
 		return $this;
 	}
 
@@ -104,10 +148,13 @@ class FormDateControl extends FormInputControl {
 	 * @param mixed $val DateTime object, or date string
 	 * @return FormDateControl This FormControl object
 	 */
-	public function max (mixed $val) : FormDateControl {
-		if (!is_a($val, 'DateTime'))
-			$val = new \DateTime("$val");
-		$this->max = $val->format('Y-m-d');
+	public function max (string|\DateTimeInterface|\Stringable $val) : FormDateControl {
+		if ($val instanceof \DateTimeInterface)
+			$this->max = $val->format('Y-m-d');
+		else {
+			$dtm = new \DateTime((string)$val);
+			$this->max = $dtm->format('Y-m-d');
+		}
 		$this->attr('max', $this->max);
 		return $this;
 	}
@@ -118,10 +165,13 @@ class FormDateControl extends FormInputControl {
 	 * @param mixed $val DateTime object, or date string
 	 * @return FormDateControl This FormControl object
 	 */
-	public function min (string|DateTime $val) {
-		if (!is_a($val, 'DateTime'))
-			$val = new \DateTime("$val");
-		$this->min = $val->format('Y-m-d');
+	public function min (string|\DateTimeInterface|\Stringable $val) : FormDateControl {
+		if ($val instanceof \DateTimeInterface)
+			$this->min = $val->format('Y-m-d');
+		else {
+			$dtm = new \DateTime((string)$val);
+			$this->min = $dtm->format('Y-m-d');
+		}
 		$this->attr('min', $this->min);
 		return $this;
 	}
@@ -135,5 +185,9 @@ class FormDateControl extends FormInputControl {
 	 *
 	 * @return FormDateControl This FormControl object
 	 */
-	public function text () { $this->attr('type', 'text'); return $this; }
+	public function text () : FormDateControl {
+		$this->textInput = true;
+		$this->attr('type', 'text');
+		return $this;
+	}
 }
