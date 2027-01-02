@@ -96,8 +96,19 @@ class FormFileUpload {
 	public function read () : string {
 
 		$fp = fopen($this->tmp_name, 'rb');
+		if ($fp === false)
+			throw new UsageException("Unable to open uploaded file.");
+
+		if ($this->size === 0) {
+			fclose($fp);
+			return '';
+		}
+
 		$content = fread($fp, $this->size);
 		fclose($fp);
+
+		if ($content === false)
+			throw new UsageException("Unable to read uploaded file.");
 
 		return $content;
 	}

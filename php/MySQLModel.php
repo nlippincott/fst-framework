@@ -415,11 +415,14 @@ abstract class MySQLModel {
 		// Remove any properties with leading underscore
 		$rec = array_filter($rec, function (string $key) { return substr($key, 0, 1) != '_'; }, ARRAY_FILTER_USE_KEY);
 
+		// Apply pre-processing hook
+		$rec = $this->write($rec);
+
 		// Convert all boolean values to 0/1, and convert all DateTime objects to string form.
 		$rec = array_map(function (mixed $val) {
 			if (is_bool($val))
 				return $val ? 1 : 0;
-			if (is_object($val) && get_class($val) == 'DateTime')
+			if ($val instanceof \DateTimeInterface)
 				return $val->format('Y-m-d H:i:s');
 			return $val;
 		}, $rec);

@@ -144,7 +144,7 @@ class FormFileControl extends FormInputControl {
 		// Check for valid extension.
 		if (isset($this->ext))
 			foreach ($this->files as $f)
-				if (array_search(strtolower(pathinfo($f['name'], PATHINFO_EXTENSION)), $this->ext) === null)
+				if (array_search(strtolower(pathinfo($f['name'], PATHINFO_EXTENSION)), $this->ext) === false)
 					return $this->extmsg;
 
 		return null;
@@ -178,7 +178,7 @@ class FormFileControl extends FormInputControl {
 	public function type (string $ext, ?string $extmsg=null) : FormFileControl {
 		$this->attr('data-fst-type', $ext);
 		$this->ext = explode(',', strtolower($ext));
-		$this->extmsg = $extmsg; // TODO: Appropriate for this to be null?
+		$this->extmsg = $extmsg ?? "Valid types are: $ext";
 		$this->attr('accept', implode(',', array_map(function ($t) { return '.' . $t; }, $this->ext)));
 		return $this;
 	}

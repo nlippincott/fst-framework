@@ -226,23 +226,32 @@ class FormImageUpload extends FormFileUpload {
 	 * @return string Image file contents
 	 */
 	public function read (mixed $dim=false) : string {
-		// If not scaled or if an svg, just get uploaded file contents
+
+		// If not scaled or if an SVG, just get uploaded file contents
 		if (!$dim || $this->imagetype == 'svg')
 			return parent::read();
-		// Get scaled image resource and generate image contents
-		ob_start();
+
+		// Get scaled image resource
 		$img = $this->image($dim);
+		if (!($img instanceof \GdImage))
+			throw new UsageException("Unable to process uploaded image.");
+
+		// Generate image contents
+		ob_start();
+
 		switch ($this->imagetype) {
-		case 'gif':
-			imagegif($this->image($dim));
-			break;
-		case 'jpeg':
-			//imagejpeg($this->image($dim, null, 90);
-			imagejpeg($this->image($dim));
-			break;
-		default: // 'png' or 'unknown'
-			imagepng($this->image($dim));
+			case 'gif':
+				imagegif($img);
+				break;
+
+			case 'jpeg':
+				imagejpeg($img);
+				break;
+
+			default: // 'png' or 'unknown'
+				imagepng($img);
 		}
+
 		return ob_get_clean();
 	}
 
@@ -259,21 +268,29 @@ class FormImageUpload extends FormFileUpload {
 	 * @return bool Image creation status
 	 */
 	public function save (string $path, mixed $dim=false) : bool {
-		// If not scaled or if an svg, just copy the uploaded file
+
+		// If not scaled or if an SVG, just copy the uploaded file
 		if (!$dim || $this->imagetype == 'svg')
 			$ret = copy($this->tmp_name, $path);
-		else
+		else {
+			// Get scaled image resource
+			$img = $this->image($dim);
+			if (!($img instanceof \GdImage))
+				return false;
+
 			switch ($this->imagetype) {
-			case 'gif':
-				$ret = imagegif($this->image($dim), $path);
-				break;
-			case 'jpeg':
-				//$ret = imagejpeg($this->image($dim), $path, 90);
-				$ret = imagejpeg($this->image($dim), $path);
-				break;
-			default: // 'png' or 'unknown'
-				$ret = imagepng($this->image($dim), $path);
+				case 'gif':
+					$ret = imagegif($img, $path);
+					break;
+
+				case 'jpeg':
+					$ret = imagejpeg($img, $path);
+					break;
+
+				default: // 'png' or 'unknown'
+					$ret = imagepng($img, $path);
 			}
+		}
 
 		// Return image file creation status
 		return $ret;

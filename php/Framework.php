@@ -510,8 +510,10 @@ class Framework {
 		spl_autoload_register(function ($cls) {
 
 			static $autoload_directories = null;
-			if ($autoload_directories === null && self::config('class'))
-				$autoload_directories = is_array(self::config('class')) ? self::config('class') : [ self::config('class') ];
+			if ($autoload_directories === null)
+				$autoload_directories = self::config('class')
+					? (is_array(self::config('class')) ? self::config('class') : [ self::config('class') ])
+					: [];
 			foreach ($autoload_directories as $d)
 				if (file_exists("$d/$cls.php")) {
 					require "$d/$cls.php";
@@ -607,7 +609,7 @@ class Framework {
 		// php://input in JSON format or via $_POST. Set the Controller's data
 		// object to the data passed
 		if ($_SERVER['REQUEST_METHOD'] == 'POST') {
-			if (($_SERVER['CONTENT_TYPE']) && strpos($_SERVER['CONTENT_TYPE'], 'application/json') !== false)
+			if (isset($_SERVER['CONTENT_TYPE']) && strpos($_SERVER['CONTENT_TYPE'], 'application/json') !== false)
 				self::ctrl()->data = json_decode(file_get_contents('php://input'));
 			else
 				self::ctrl()->data = (object)$_POST;

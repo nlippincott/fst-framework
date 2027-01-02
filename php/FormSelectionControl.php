@@ -182,7 +182,7 @@ class FormSelectionControl extends FormControl {
 
 		// If $assoc not given, set to true or false based on $opt key values
 		if ($assoc === null)
-			$assoc = array_keys($opt) !== range(0, count($opt) - 1);
+			$assoc = $opt && array_keys($opt) !== range(0, count($opt) - 1);
 
 		// If $assoc is boolean, set options accordingly.
 		if (is_bool($assoc)) {
@@ -214,6 +214,8 @@ class FormSelectionControl extends FormControl {
 
 		// Build an associative array of options.
 		$opts = [];
+		if (!$opt)
+			return $this;
 		if (is_object($opt[0]))
 			foreach ($opt as $row)
 				$opts[$row->$key] = $row->$desc;

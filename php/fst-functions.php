@@ -232,7 +232,7 @@ function _s (string $s) : string {
  * @param array $attr Associative array of attributes
  * @return string HTML element
  */
-function _tag (string $tag, string $html, array $attr=[]) : string {
+function _tag (string $tag, string|false $html, array $attr=[]) : string {
 	return "<$tag" . FST\Framework::attr($attr) . ($html === false ? ' />' : ">$html</$tag>");
 }
 
@@ -243,7 +243,7 @@ function _tag (string $tag, string $html, array $attr=[]) : string {
  * @param mixed $html HTML code for element content, or false for short tag
  * @param array $attr Associative array of attributes
  */
-function __tag (string $tag, string $html, array $attr=[]) : void {
+function __tag (string $tag, string|false $html, array $attr=[]) : void {
 	print _tag($tag, $html, $attr);
 }
 

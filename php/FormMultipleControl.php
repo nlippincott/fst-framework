@@ -122,7 +122,9 @@ class FormMultipleControl extends FormControl {
 	 * @return string[]|string Array or string containing the selected values
 	 */
 	public function data () : string|array {
-		$val = isset($_POST[$this->name()]) ? $_POST[$this->name()] : [];
+		$val = $_POST[$this->name()] ?? [];
+		if (!is_array($val))
+			$val = [];
 		return $this->implode ? implode("\n", $val) : $val;
 	}
 
@@ -213,7 +215,7 @@ class FormMultipleControl extends FormControl {
 
 		// If $assoc not given, set to true or false based on $opt key values
 		if ($assoc === null)
-			$assoc = array_keys($opt) !== range(0, count($opt) - 1);
+			$assoc = $opt && array_keys($opt) !== range(0, count($opt) - 1);
 
 		// If $assoc is boolean, use options as given.
 		if (is_bool($assoc)) {
@@ -239,6 +241,8 @@ class FormMultipleControl extends FormControl {
 		// Build an associative array of options.
 		$this->options = [];
 		$this->assoc = true;
+		if (!$opt)
+			return $this;
 		if (is_object($opt[0]))
 			foreach ($opt as $row)
 				$this->options[$row->$key] = $row->$desc;

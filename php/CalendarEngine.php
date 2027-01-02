@@ -41,21 +41,18 @@ abstract class CalendarEngine extends TableEngine {
 	 * 
 	 * @param mixed $ym Month to be displayed in calendar
 	 */
-	public function __construct (?string $ym=null) {
+	public function __construct (string|\DateTimeInterface|null $ym=null) {
 
 		// If $ym is an object, convert to string
-		if (is_object($ym)) {
-			if (!is_a($ym, '\DateTime'))
-				throw new UsageException("Parameter 1 is not a DateTime object");
+		if ($ym instanceof \DateTimeInterface)
 			$ym = $ym->format('Y-m');
-		}
 
 		// Verify format of $ym, if given
-		if ($ym && !preg_match('/^\d\d\d\d-\d\d/', $ym))
+		if ($ym && !preg_match('/^\d{4}-(0[1-9]|1[0-2])(-\d{2})?$/', $ym))
 			throw new UsageException("Parameter 1 is not valid: $ym");
 
 		// Parameter in YYYY-MM format, or default to current month
-		if ($ym === false) $ym = date('Y-m');
+		if ($ym === null) $ym = date('Y-m');
 		$this->ym = substr($ym, 0, 7);
 
 		// Date of first day of first week
